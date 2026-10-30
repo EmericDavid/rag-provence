@@ -1,0 +1,12 @@
+# Qdrant en serveur pour la démonstration.
+# Le port n'est exposé que sur la machine locale : Qdrant n'a pas d'authentification ici.
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.0
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+volumes:
+  qdrant_storage:

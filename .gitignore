@@ -1,0 +1,18 @@
+# Environnement Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+
+# Textes d'articles, index et caches de modèles : jamais versionnés.
+# Le Manifeste, lui, est versionné : il ne doit pas vivre dans ces dossiers.
+/data/
+/index/
+/.cache/
+*.log

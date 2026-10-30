@@ -48,7 +48,7 @@ uv run python -m rag_provence indexer --donnees demo/data
 uv run python -m rag_provence demander "Pourquoi les papes se sont-ils installés à Avignon ?"
 ```
 
-La réponse est suivie de ses Sources citées (article, section, Révision et lien). Quand les Passages ne suffisent pas, l'assistant répond qu'il ne trouve pas la réponse dans les sources. Pour lancer l'API (route `/health` comprise) : `uv run python -m rag_provence servir`.
+La réponse est suivie de ses Sources citées (article, section, Révision et lien). Quand les Passages ne suffisent pas, l'assistant répond qu'il ne trouve pas la réponse dans les sources. Pour lancer l'API et la page web : `uv run python -m rag_provence servir`, puis ouvrir http://127.0.0.1:8000/. La page affiche la réponse au fil de l'eau (route `POST /ask/stream`, événements `fragment`, puis `final` avec les Sources citées et l'indicateur de refus, ou `error` avec un message lisible). La route `POST /ask` renvoie la même réponse en une fois, et `/health` l'état des dépendances.
 
 ### Ingestion du Corpus
 

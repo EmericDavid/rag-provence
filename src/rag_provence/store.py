@@ -2,12 +2,14 @@
 
 import hashlib
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 from qdrant_client import QdrantClient, models
+from qdrant_client.http.exceptions import ResponseHandlingException
 
-from rag_provence.errors import EmbeddingModelMismatchError
+from rag_provence.errors import DependencyError, EmbeddingModelMismatchError
 from rag_provence.passages import Passage
 
 # Espace de noms fixe : les identifiants de points sont dérivés du contenu, donc
@@ -37,6 +39,17 @@ _DIMENSION_KEY = "embedding_dimension"
 
 # Points lus par page de parcours de la collection : valeur de départ.
 _SCROLL_PAGE_SIZE = 1000
+
+
+@contextmanager
+def _qdrant_reachable() -> Iterator[None]:
+    """Traduit un Qdrant injoignable en message d'action en français."""
+    try:
+        yield
+    except ResponseHandlingException:
+        raise DependencyError(
+            "Qdrant ne répond pas : lancez `docker compose up -d`, puis réessayez."
+        ) from None
 
 
 def _point_id(passage: Passage, rank: int) -> str:
@@ -75,11 +88,13 @@ class PassageStore:
         self._collection = collection
         self._embedding_model = embedding_model
 
+    @_qdrant_reachable()
     def drop(self) -> None:
         """Supprime la collection (réindexation explicite)."""
         if self._client.collection_exists(self._collection):
             self._client.delete_collection(self._collection)
 
+    @_qdrant_reachable()
     def check_model(self) -> None:
         """Refuse tout de suite un autre modèle, avant de calculer des embeddings."""
         if self._client.collection_exists(self._collection):
@@ -112,6 +127,7 @@ class PassageStore:
             "modèle."
         )
 
+    @_qdrant_reachable()
     def upsert(
         self, passages: Sequence[Passage], vectors: Sequence[Sequence[float]]
     ) -> None:
@@ -149,6 +165,7 @@ class PassageStore:
             )
         self._client.upsert(self._collection, points=points)
 
+    @_qdrant_reachable()
     def indexed_point_ids(self) -> dict[int, set[str]]:
         """Identifiants des points déjà écrits, par identifiant de page."""
         indexed: dict[int, set[str]] = {}
@@ -169,12 +186,14 @@ class PassageStore:
             if offset is None:
                 return indexed
 
+    @_qdrant_reachable()
     def delete_points(self, ids: Sequence[str]) -> None:
         if ids:
             self._client.delete(
                 self._collection, points_selector=models.PointIdsList(points=list(ids))
             )
 
+    @_qdrant_reachable()
     def search(self, vector: Sequence[float], limit: int) -> list[RetrievedPassage]:
         if not self._client.collection_exists(self._collection):
             return []

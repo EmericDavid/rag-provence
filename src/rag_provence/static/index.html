@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant RAG Provence</title>
+<meta name="description" content="Questions en français sur la région Provence-Alpes-Côte d'Azur, avec réponses fondées sur des articles de Wikipédia et sources citées.">
+<style>
+  :root {
+    --bg: #fbfaf7;
+    --surface: #ffffff;
+    --text: #1f2328;
+    --muted: #5a626b;
+    --border: #d8d4ca;
+    --accent: #1c5d99;
+    --accent-text: #ffffff;
+    --refusal-bg: #fbf3df;
+    --refusal-border: #c9a64b;
+    --error-bg: #fbe9e7;
+    --error-border: #c0504a;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15181c;
+      --surface: #1d2126;
+      --text: #e6e8eb;
+      --muted: #a2a9b1;
+      --border: #3a4048;
+      --accent: #7db6ea;
+      --accent-text: #0e1b28;
+      --refusal-bg: #2c2615;
+      --refusal-border: #8d7633;
+      --error-bg: #34201f;
+      --error-border: #b25a54;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .page {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 24px 16px 40px;
+  }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); }
+  a { color: var(--accent); }
+  a:focus-visible, button:focus-visible, input:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  form { margin: 24px 0 16px; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .field { display: flex; gap: 8px; flex-wrap: wrap; }
+  input[type="text"] {
+    flex: 1 1 14rem;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    font: inherit;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  button {
+    min-height: 44px;
+    padding: 8px 16px;
+    font: inherit;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  button.primary {
+    color: var(--accent-text);
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    font-weight: 600;
+  }
+  button:disabled { opacity: 0.6; cursor: progress; }
+  .examples { margin: 0 0 24px; }
+  .examples ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  button.example {
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+  button.example:hover { border-color: var(--accent); }
+  #status { color: var(--muted); min-height: 1.6em; margin: 0 0 8px; }
+  #result[hidden], #sources[hidden], #notice[hidden] { display: none; }
+  #answer {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin: 0 0 16px;
+  }
+  #answer.refusal {
+    background: var(--refusal-bg);
+    border-color: var(--refusal-border);
+  }
+  #answer a.cite { text-decoration: none; font-weight: 600; padding: 0 1px; }
+  #answer a.cite:hover, #answer a.cite:focus-visible { text-decoration: underline; }
+  #notice {
+    background: var(--error-bg);
+    border: 1px solid var(--error-border);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin: 0 0 16px;
+    overflow-wrap: anywhere;
+  }
+  #source-list { margin: 0; padding: 0; list-style: none; }
+  #source-list li {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin: 0 0 8px;
+    overflow-wrap: anywhere;
+  }
+  #source-list li:target { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .source-number { font-weight: 700; margin-right: 6px; }
+  .source-meta { display: block; color: var(--muted); font-size: 0.92rem; }
+  footer {
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  footer p { margin-bottom: 8px; }
+  @media (prefers-reduced-motion: no-preference) {
+    button { transition: border-color 0.15s; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Assistant RAG Provence</h1>
+    <p class="lead">Posez une question en français sur la région Provence-Alpes-Côte d'Azur. L'assistant répond à partir d'articles de Wikipédia et cite ses sources.</p>
+  </header>
+
+  <main>
+    <form id="ask-form">
+      <label for="question">Votre question</label>
+      <div class="field">
+        <input type="text" id="question" name="question" autocomplete="off" required maxlength="500" placeholder="Par exemple : pourquoi les papes se sont-ils installés à Avignon ?">
+        <button type="submit" id="submit" class="primary">Poser la question</button>
+      </div>
+    </form>
+
+    <section class="examples" aria-labelledby="examples-title">
+      <h2 id="examples-title">Exemples de questions</h2>
+      <ul>
+        <li><button type="button" class="example">Pourquoi les papes se sont-ils installés à Avignon ?</button></li>
+        <li><button type="button" class="example">Qui a fait construire le Palais des papes ?</button></li>
+        <li><button type="button" class="example">Quelles communes se trouvent dans le Luberon ?</button></li>
+      </ul>
+    </section>
+
+    <p id="status" role="status" aria-live="polite"></p>
+    <div id="notice" role="alert" hidden></div>
+
+    <section id="result" aria-labelledby="answer-title" hidden>
+      <h2 id="answer-title">Réponse</h2>
+      <div id="answer" aria-busy="false"></div>
+    </section>
+
+    <section id="sources" aria-labelledby="sources-title" hidden>
+      <h2 id="sources-title">Sources citées</h2>
+      <ol id="source-list"></ol>
+    </section>
+  </main>
+
+  <footer>
+    <p>Périmètre : les articles de Wikipédia en français rattachés à la région administrative Provence-Alpes-Côte d'Azur. L'assistant ne répond pas aux questions qui sortent de ce périmètre, et il le dit quand les sources ne permettent pas de répondre.</p>
+    <p>Les contenus proviennent de Wikipédia en français et sont disponibles sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-SA</a>. Chaque source citée renvoie vers l'article d'origine et vers la révision utilisée.</p>
+    <p>Une réponse est générée par un modèle de langage : elle peut contenir des erreurs. Les sources citées permettent de la vérifier.</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var form = document.getElementById("ask-form");
+  var input = document.getElementById("question");
+  var submit = document.getElementById("submit");
+  var statusLine = document.getElementById("status");
+  var notice = document.getElementById("notice");
+  var result = document.getElementById("result");
+  var answer = document.getElementById("answer");
+  var sources = document.getElementById("sources");
+  var sourceList = document.getElementById("source-list");
+  var busy = false;
+
+  var UNREACHABLE =
+    "Le serveur de l'assistant ne répond pas. Vérifiez qu'il est lancé " +
+    "(commande « servir »), puis réessayez.";
+  var INCOMPLETE =
+    "La réponse s'est interrompue avant la fin. Réessayez dans un instant.";
+
+  function reset() {
+    notice.hidden = true;
+    notice.textContent = "";
+    result.hidden = true;
+    answer.textContent = "";
+    answer.className = "";
+    sources.hidden = true;
+    sourceList.textContent = "";
+    statusLine.textContent = "";
+  }
+
+  function setBusy(value) {
+    busy = value;
+    submit.disabled = value;
+    submit.textContent = value ? "Réponse en cours…" : "Poser la question";
+    answer.setAttribute("aria-busy", value ? "true" : "false");
+  }
+
+  function showError(message) {
+    notice.textContent = message;
+    notice.hidden = false;
+    statusLine.textContent = "";
+  }
+
+  // Affiche le texte de la réponse sans jamais l'interpréter comme du HTML.
+  // Le modèle met parfois du gras (**texte**) : seul ce balisage est reconnu.
+  // Les marqueurs [n] deviennent des liens vers la Source citée correspondante
+  // quand `validNumbers` est fourni (réponse terminée) ; sinon ils restent du texte.
+  function renderAnswer(text, validNumbers) {
+    answer.textContent = "";
+    text.split("**").forEach(function (part, index) {
+      var parent = answer;
+      if (index % 2 === 1) {
+        parent = document.createElement("strong");
+        answer.appendChild(parent);
+      }
+      appendWithCitations(parent, part, validNumbers);
+    });
+  }
+
+  function appendWithCitations(parent, text, validNumbers) {
+    var pattern = /\[(\d+)\]/g;
+    var last = 0;
+    var match;
+    while ((match = pattern.exec(text)) !== null) {
+      var number = Number(match[1]);
+      parent.appendChild(document.createTextNode(text.slice(last, match.index)));
+      if (validNumbers && validNumbers.indexOf(number) !== -1) {
+        var link = document.createElement("a");
+        link.className = "cite";
+        link.href = "#source-" + number;
+        link.textContent = "[" + number + "]";
+        link.setAttribute("aria-label", "Source " + number);
+        parent.appendChild(link);
+      } else {
+        parent.appendChild(document.createTextNode(match[0]));
+      }
+      last = match.index + match[0].length;
+    }
+    parent.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  function externalLink(href, label) {
+    var link = document.createElement("a");
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = label;
+    return link;
+  }
+
+  function renderSources(items) {
+    sourceList.textContent = "";
+    items.forEach(function (source) {
+      var item = document.createElement("li");
+      item.id = "source-" + source.number;
+
+      var number = document.createElement("span");
+      number.className = "source-number";
+      number.textContent = "[" + source.number + "]";
+      item.appendChild(number);
+      item.appendChild(externalLink(source.article_url, source.article_title));
+
+      var meta = document.createElement("span");
+      meta.className = "source-meta";
+      meta.appendChild(document.createTextNode("Section : " + source.section_title + ". "));
+      meta.appendChild(externalLink(source.permalink, "Révision " + source.revision_id));
+      item.appendChild(meta);
+
+      sourceList.appendChild(item);
+    });
+    sources.hidden = items.length === 0;
+  }
+
+  function onFragment(data, state) {
+    state.text += data.text;
+    renderAnswer(state.text, null);
+    statusLine.textContent = "Réponse en cours…";
+  }
+
+  function onFinal(data, state) {
+    state.done = true;
+    var numbers = data.sources.map(function (source) { return source.number; });
+    renderAnswer(data.answer, numbers);
+    result.hidden = false;
+    if (data.refused) {
+      answer.className = "refusal";
+      document.getElementById("answer-title").textContent = "Pas de réponse dans les sources";
+      statusLine.textContent = "";
+      renderSources([]);
+      return;
+    }
+    document.getElementById("answer-title").textContent = "Réponse";
+    renderSources(data.sources);
+    var count = data.sources.length;
+    statusLine.textContent =
+      count === 0
+        ? "Réponse terminée, sans source citée."
+        : "Réponse terminée, " + count + (count === 1 ? " source citée." : " sources citées.");
+  }
+
+  function handleEvent(block, state) {
+    var name = "message";
+    var data = "";
+    block.split("\n").forEach(function (line) {
+      if (line.indexOf("event: ") === 0) { name = line.slice(7); }
+      else if (line.indexOf("data: ") === 0) { data += line.slice(6); }
+    });
+    if (!data) { return; }
+    var payload = JSON.parse(data);
+    if (name === "fragment") {
+      result.hidden = false;
+      onFragment(payload, state);
+    } else if (name === "final") {
+      onFinal(payload, state);
+    } else if (name === "error") {
+      state.done = true;
+      state.failed = true;
+      showError(payload.message);
+    }
+  }
+
+  async function ask(question) {
+    if (busy) { return; }
+    reset();
+    setBusy(true);
+    statusLine.textContent = "Recherche dans les articles…";
+    var state = { text: "", done: false, failed: false };
+    try {
+      var response = await fetch("/ask/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: question })
+      });
+      if (!response.ok || !response.body) {
+        throw new Error("http " + response.status);
+      }
+      var reader = response.body.getReader();
+      var decoder = new TextDecoder("utf-8");
+      var buffer = "";
+      for (;;) {
+        var chunk = await reader.read();
+        if (chunk.done) { break; }
+        buffer += decoder.decode(chunk.value, { stream: true });
+        var parts = buffer.split("\n\n");
+        buffer = parts.pop();
+        parts.forEach(function (part) { handleEvent(part, state); });
+      }
+      buffer += decoder.decode();
+      if (buffer.trim()) { handleEvent(buffer, state); }
+      if (!state.done) { showError(INCOMPLETE); }
+    } catch (error) {
+      showError(state.text ? INCOMPLETE : UNREACHABLE);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var question = input.value.trim();
+    if (question) { ask(question); }
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll("button.example"), function (button) {
+    button.addEventListener("click", function () {
+      input.value = button.textContent;
+      ask(button.textContent);
+    });
+  });
+})();
+</script>
+</body>
+</html>

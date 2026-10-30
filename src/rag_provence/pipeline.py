@@ -1,7 +1,7 @@
 """Pipeline de réponse : ingestion, recherche vectorielle, génération."""
 
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 
 from qdrant_client import QdrantClient
@@ -9,6 +9,7 @@ from qdrant_client import QdrantClient
 from rag_provence.articles import Article
 from rag_provence.config import Settings
 from rag_provence.ingestion import IngestionReport, ProgressCallback, ingest_articles
+from rag_provence.passages import Passage
 from rag_provence.ports import Embedder, Generator
 from rag_provence.sources import CitedSource, cite_sources
 from rag_provence.store import PassageStore, create_memory_client
@@ -28,6 +29,23 @@ class Answer:
     text: str
     sources: list[CitedSource] = field(default_factory=list)
     refused: bool = False
+
+
+@dataclass(frozen=True)
+class Fragment:
+    """Morceau de réponse reçu pendant la génération."""
+
+    text: str
+
+
+@dataclass(frozen=True)
+class Completed:
+    """Fin du flux : réponse nettoyée, Sources citées et indicateur de refus."""
+
+    answer: Answer
+
+
+StreamEvent = Fragment | Completed
 
 
 class Rag:
@@ -74,14 +92,42 @@ class Rag:
         )
 
     def ask(self, question: str) -> Answer:
+        kept = self._retrieve(question)
+        if kept is None:
+            return Answer(text=REFUSAL_MESSAGE, refused=True)
+        return _finish(self._generator.generate(question, kept), kept)
+
+    def ask_stream(self, question: str) -> Iterator[StreamEvent]:
+        """Comme `ask`, mais la réponse arrive par fragments, suivis d'un `Completed`.
+
+        Les fragments sont le texte brut du modèle (marqueurs [n] compris) ; le
+        `Completed` porte le texte nettoyé des numéros invalides et les seules
+        Sources citées valides. Un refus par seuil n'envoie aucun fragment.
+        """
+        kept = self._retrieve(question)
+        if kept is None:
+            yield Completed(Answer(text=REFUSAL_MESSAGE, refused=True))
+            return
+        parts: list[str] = []
+        for text in self._generator.stream(question, kept):
+            parts.append(text)
+            yield Fragment(text)
+        yield Completed(_finish("".join(parts), kept))
+
+    def _retrieve(self, question: str) -> list[Passage] | None:
+        """Passages à fournir au générateur, ou None si la réponse est le refus."""
         query = self._embedder.embed_query(question, QUERY_INSTRUCTION)
         retrieved = self._store.search(query, self._settings.retrieval_candidates)
         threshold = self._settings.min_relevance_score
         if not retrieved or (
             threshold is not None and retrieved[0].score < threshold
         ):
-            return Answer(text=REFUSAL_MESSAGE, refused=True)
-        kept = [r.passage for r in retrieved[: self._settings.reranking_keep]]
-        reply = self._generator.generate(question, kept)
-        text, sources = cite_sources(reply, kept)
-        return Answer(text=text, sources=sources)
+            return None
+        return [r.passage for r in retrieved[: self._settings.reranking_keep]]
+
+
+def _finish(reply: str, passages: Sequence[Passage]) -> Answer:
+    text, sources = cite_sources(reply, passages)
+    # Le prompt demande au modèle de refuser avec exactement cette phrase.
+    refused = text.strip() == REFUSAL_MESSAGE
+    return Answer(text=text, sources=[] if refused else sources, refused=refused)

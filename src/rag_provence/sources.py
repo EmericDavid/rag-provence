@@ -9,7 +9,9 @@ from rag_provence.passages import Passage
 
 WIKIPEDIA_FR = "https://fr.wikipedia.org"
 
-_MARKER = re.compile(r"(\s?)\[(\d+)\]")
+# Un marqueur [n], ou plusieurs numéros dans les mêmes crochets : [1, 2], [1,2], [1 ; 2].
+# La forme [1][2] est lue comme deux marqueurs.
+_MARKER = re.compile(r"(\s?)\[\s*(\d+(?:\s*[,;]\s*\d+)*)\s*\]")
 
 
 @dataclass(frozen=True)
@@ -42,16 +44,18 @@ def cite_sources(
 
     Le Passage de rang i (en partant de 0) porte le numéro i + 1. Un numéro qui
     ne correspond à aucun Passage fourni n'est pas une Source citée et son
-    marqueur est retiré du texte. Les Sources sont uniques et classées par numéro.
+    numéro est retiré du texte. Les formes « [1, 2] » sont lues numéro par numéro
+    et réécrites « [1] [2] ». Les Sources sont uniques et classées par numéro.
     """
     cited: set[int] = set()
 
     def keep_or_drop(match: re.Match[str]) -> str:
-        number = int(match.group(2))
-        if 1 <= number <= len(passages):
-            cited.add(number)
-            return match.group(0)
-        return ""
+        numbers = [int(n) for n in re.findall(r"\d+", match.group(2))]
+        valid = [n for n in numbers if 1 <= n <= len(passages)]
+        cited.update(valid)
+        if not valid:
+            return ""
+        return match.group(1) + " ".join(f"[{n}]" for n in valid)
 
     cleaned = _MARKER.sub(keep_or_drop, answer)
     sources = [

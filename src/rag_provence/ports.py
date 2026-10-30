@@ -4,7 +4,7 @@ Les adaptateurs réels (par exemple Ollama) et les doublures de test
 implémentent ces protocoles ; le pipeline ne connaît rien d'autre d'eux.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from typing import Protocol
 
 from rag_provence.passages import Passage
@@ -26,5 +26,13 @@ class Generator(Protocol):
 
         Le Passage de rang i (en partant de 0) porte le numéro i + 1 : la réponse
         doit le citer sous la forme [i + 1].
+        """
+        ...
+
+    def stream(self, question: str, passages: Sequence[Passage]) -> Iterator[str]:
+        """Même réponse que `generate`, livrée par fragments au fil de la génération.
+
+        Les fragments mis bout à bout forment la réponse complète. Une dépendance
+        indisponible lève `DependencyError`, avant ou pendant le flux.
         """
         ...

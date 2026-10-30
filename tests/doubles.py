@@ -4,8 +4,9 @@ import hashlib
 import math
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 
+from rag_provence.errors import DependencyError
 from rag_provence.passages import Passage
 
 _STOPWORDS = frozenset(
@@ -39,6 +40,10 @@ def _embed(text: str) -> list[float]:
     return [value / norm for value in vector]
 
 
+def _embed_all(texts: Sequence[str]) -> list[list[float]]:
+    return [_embed(text) for text in texts]
+
+
 class LexicalEmbedder:
     """Embeddings par hachage de mots : la similarité reflète les mots communs.
 
@@ -66,3 +71,43 @@ class ScriptedGenerator:
     def generate(self, question: str, passages: Sequence[Passage]) -> str:
         self.calls.append((question, list(passages)))
         return self.reply
+
+    def stream(self, question: str, passages: Sequence[Passage]) -> Iterator[str]:
+        """Même réponse que `generate`, livrée mot par mot."""
+        self.calls.append((question, list(passages)))
+        yield from re.findall(r"\S+\s*", self.reply)
+
+
+class UnavailableEmbedder:
+    """Ollama éteint après l'indexation : les questions lèvent une erreur de dépendance."""
+
+    def __init__(self, message: str) -> None:
+        self._message = message
+
+    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
+        return _embed_all(texts)
+
+    def embed_query(self, text: str, instruction: str | None = None) -> list[float]:
+        raise DependencyError(self._message)
+
+
+class UnavailableGenerator:
+    """Génération indisponible : lève une erreur de dépendance (ou une erreur
+    technique inattendue avec `unexpected`) avant tout fragment."""
+
+    def __init__(self, message: str, unexpected: bool = False) -> None:
+        self._message = message
+        self._unexpected = unexpected
+        self.calls: list[tuple[str, list[Passage]]] = []
+
+    def _fail(self) -> Exception:
+        if self._unexpected:
+            return RuntimeError(self._message)
+        return DependencyError(self._message)
+
+    def generate(self, question: str, passages: Sequence[Passage]) -> str:
+        raise self._fail()
+
+    def stream(self, question: str, passages: Sequence[Passage]) -> Iterator[str]:
+        raise self._fail()
+        yield  # pragma: no cover

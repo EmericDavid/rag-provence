@@ -4,7 +4,8 @@ Ils implémentent les protocoles de `ports` avec des requêtes HTTP vers l'API
 d'Ollama (httpx). Les tests injectent un transport simulé.
 """
 
-from collections.abc import Sequence
+import json
+from collections.abc import Iterator, Sequence
 from typing import Any
 
 import httpx
@@ -39,10 +40,44 @@ class OllamaHttp:
         try:
             response = self._client.post(path, json=body)
         except httpx.TransportError:
-            raise DependencyError(
-                f"Ollama ne répond pas à {self._base_url} : démarrez Ollama "
-                "(application Ollama ou commande `ollama serve`), puis réessayez."
-            ) from None
+            raise self._unreachable() from None
+        self._check_status(response, model)
+        try:
+            decoded: dict[str, Any] = response.json()
+        except ValueError:
+            raise DependencyError("la réponse d'Ollama n'est pas du JSON.") from None
+        return decoded
+
+    def stream_post(
+        self, path: str, body: dict[str, Any], model: str
+    ) -> Iterator[dict[str, Any]]:
+        """Lignes JSON d'une réponse en flux, au fur et à mesure de leur arrivée."""
+        try:
+            with self._client.stream("POST", path, json=body) as response:
+                if response.status_code != 200:
+                    response.read()
+                self._check_status(response, model)
+                for line in response.iter_lines():
+                    if not line.strip():
+                        continue
+                    try:
+                        decoded: dict[str, Any] = json.loads(line)
+                    except ValueError:
+                        raise DependencyError(
+                            "la réponse d'Ollama n'est pas du JSON."
+                        ) from None
+                    yield decoded
+        except httpx.TransportError:
+            raise self._unreachable() from None
+
+    def _unreachable(self) -> DependencyError:
+        return DependencyError(
+            f"Ollama ne répond pas à {self._base_url} : démarrez Ollama "
+            "(application Ollama ou commande `ollama serve`), puis réessayez."
+        )
+
+    @staticmethod
+    def _check_status(response: httpx.Response, model: str) -> None:
         if response.status_code == 404:
             raise DependencyError(
                 f"modèle absent : lancez `ollama pull {model}`, puis réessayez."
@@ -51,11 +86,6 @@ class OllamaHttp:
             raise DependencyError(
                 f"Ollama a répondu HTTP {response.status_code} : {_error_text(response)}"
             )
-        try:
-            decoded: dict[str, Any] = response.json()
-        except ValueError:
-            raise DependencyError("la réponse d'Ollama n'est pas du JSON.") from None
-        return decoded
 
 
 def _error_text(response: httpx.Response) -> str:
@@ -111,7 +141,7 @@ class OllamaEmbedder:
 
 
 class OllamaGenerator:
-    """Génération par l'endpoint `/api/chat` d'Ollama, sans flux.
+    """Génération par l'endpoint `/api/chat` d'Ollama, avec ou sans flux.
 
     Le contexte (`num_ctx`) est toujours envoyé : sans lui, Ollama applique son
     défaut de 4096 jetons sous 24 Go de VRAM et tronque en silence.
@@ -136,20 +166,23 @@ class OllamaGenerator:
             "seed": seed,
         }
 
+    def _chat_body(
+        self, question: str, passages: Sequence[Passage], stream: bool
+    ) -> dict[str, Any]:
+        return {
+            "model": self._model,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": user_message(question, passages)},
+            ],
+            "stream": stream,
+            "think": False,
+            "options": self._options,
+        }
+
     def generate(self, question: str, passages: Sequence[Passage]) -> str:
         body = self._http.post(
-            "/api/chat",
-            {
-                "model": self._model,
-                "messages": [
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": user_message(question, passages)},
-                ],
-                "stream": False,
-                "think": False,
-                "options": self._options,
-            },
-            self._model,
+            "/api/chat", self._chat_body(question, passages, False), self._model
         )
         try:
             return str(body["message"]["content"])
@@ -157,3 +190,19 @@ class OllamaGenerator:
             raise DependencyError(
                 "la réponse d'Ollama ne contient pas de message."
             ) from None
+
+    def stream(self, question: str, passages: Sequence[Passage]) -> Iterator[str]:
+        lines = self._http.stream_post(
+            "/api/chat", self._chat_body(question, passages, True), self._model
+        )
+        for line in lines:
+            if "error" in line:
+                raise DependencyError(f"Ollama a signalé une erreur : {line['error']}")
+            try:
+                text = str(line["message"]["content"])
+            except (KeyError, TypeError):
+                raise DependencyError(
+                    "la réponse d'Ollama ne contient pas de message."
+                ) from None
+            if text:
+                yield text

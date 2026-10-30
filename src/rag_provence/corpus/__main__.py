@@ -14,7 +14,14 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from ..config import load_settings
-from .building import BuildReport, build_manifest
+from .building import (
+    DEFAULT_MAX_REQUESTS,
+    DEFAULT_SEED,
+    TOP_FIRST_WORDS,
+    BuildReport,
+    RequestLimitError,
+    build_manifest,
+)
 from .downloading import DownloadReport, download_texts
 from .http import ContactMissingError, HttpMediaWikiApi
 from .manifest import load_manifest, write_manifest
@@ -48,7 +55,7 @@ def main(
         if args.command == "construire":
             return _build(client, args)
         return _download(client, args)
-    except (ContactMissingError, MediaWikiError, ValueError) as error:
+    except (ContactMissingError, MediaWikiError, RequestLimitError, ValueError) as error:
         print(f"Erreur : {error}", file=sys.stderr)
         return 2
 
@@ -83,6 +90,27 @@ def _parser() -> argparse.ArgumentParser:
         help="termes attendus dans les noms de catégories, séparés par des virgules "
         "(par défaut : mots de la racine et de ses sous-catégories directes)",
     )
+    build.add_argument(
+        "--graine",
+        default=DEFAULT_SEED,
+        help="graine du tirage qui applique le plafond ; enregistrée dans le "
+        f"Manifeste (défaut : {DEFAULT_SEED})",
+    )
+    build.add_argument(
+        "--exclure-prefixe",
+        action="append",
+        default=[],
+        metavar="PREFIXE",
+        help="retire des candidats les titres qui commencent par ce préfixe "
+        "(par exemple Liste) ; option répétable, aucune exclusion par défaut",
+    )
+    build.add_argument(
+        "--requetes-max",
+        type=int,
+        default=DEFAULT_MAX_REQUESTS,
+        help="nombre maximal de requêtes envoyées à l'API avant d'arrêter la "
+        f"construction (défaut : {DEFAULT_MAX_REQUESTS})",
+    )
     build.add_argument("--manifeste", type=Path, default=DEFAULT_MANIFEST)
 
     download = commands.add_parser(
@@ -102,6 +130,9 @@ def _build(api: MediaWikiApi, args: argparse.Namespace) -> int:
         max_articles=args.plafond,
         min_length=args.seuil,
         expected_terms=terms,
+        seed=args.graine,
+        excluded_prefixes=args.exclure_prefixe,
+        max_requests=args.requetes_max,
     )
     write_manifest(report.manifest, args.manifeste)
     _print_build_report(report, args.manifeste)
@@ -111,13 +142,39 @@ def _build(api: MediaWikiApi, args: argparse.Namespace) -> int:
 def _print_build_report(report: BuildReport, manifest_path: Path) -> None:
     manifest = report.manifest
     print(f"Manifeste écrit : {manifest_path}")
+    print(f"Candidats avant tirage : {report.candidates_count}")
     print(f"Articles retenus : {len(manifest.entries)}")
     if report.cap_reached:
-        print(f"Plafond de {manifest.max_articles} articles atteint : parcours arrêté.")
+        print(
+            f"Plafond de {manifest.max_articles} articles atteint : tirage "
+            f"déterministe (graine « {manifest.seed} ») parmi tous les candidats."
+        )
+    if manifest.excluded_prefixes:
+        shown = ", ".join(f"« {p} »" for p in manifest.excluded_prefixes)
+        print(f"Titres exclus par préfixe ({shown}) : {report.excluded_by_prefix}")
     print(f"Ébauches retirées : {report.removed_as_stubs} (seuil : {manifest.min_length} octets)")
     print(f"Redirections ignorées : {report.redirects_skipped}")
     print(f"Pages absentes ignorées : {report.missing_skipped}")
     print(f"Catégories parcourues : {report.categories_visited}")
+    print(f"Requêtes envoyées : {report.requests_sent}")
+
+    print()
+    print(
+        f"Répartition par premier mot des titres retenus "
+        f"({TOP_FIRST_WORDS} plus fréquents) :"
+    )
+    for word, count in report.first_words:
+        print(f"  {word} : {count}")
+
+    retained = report.retained_distribution
+    if retained.count:
+        print()
+        print(f"Longueurs des {retained.count} articles retenus (octets de wikitexte) :")
+        print(f"  minimum {retained.minimum}, maximum {retained.maximum}")
+        print(
+            "  percentiles : "
+            + ", ".join(f"{p} % : {v}" for p, v in retained.percentiles.items())
+        )
 
     distribution = report.distribution
     print()

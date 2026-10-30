@@ -132,13 +132,14 @@ def test_le_seuil_est_inclusif_pour_un_article_de_la_longueur_exacte() -> None:
     assert "Pont Saint-Bénézet" in titles(report.manifest.entries)
 
 
-def test_le_plafond_est_respecte_et_garde_les_articles_les_plus_proches_de_la_racine() -> None:
+def test_le_plafond_limite_le_nombre_d_articles_retenus() -> None:
     report = build_manifest(sample_wiki(), root=ROOT, max_depth=3, max_articles=3)
 
+    # Le tirage est déterministe, mais il ne dépend ni de la profondeur ni du
+    # titre : seul le nombre retenu est vérifié ici (voir test_corpus_sampling).
     assert len(report.manifest.entries) == 3
-    # Profondeur 0 : Provence ; profondeur 1 : Avignon, Nice (ordre alphabétique).
-    assert titles(report.manifest.entries) == ["Avignon", "Nice", "Provence"]
     assert report.cap_reached is True
+    assert report.candidates_count == 8
 
 
 def test_les_ebauches_ne_comptent_pas_dans_le_plafond() -> None:

@@ -31,6 +31,11 @@ class Manifest:
     max_articles: int
     min_length: int
     entries: tuple[ManifestEntry, ...]
+    # Graine du tirage qui applique le plafond, et préfixes de titres exclus des
+    # candidats : avec la racine, la profondeur, le seuil et le plafond, ce sont
+    # les paramètres qui permettent de refaire la même sélection.
+    seed: str = ""
+    excluded_prefixes: tuple[str, ...] = ()
 
 
 def write_manifest(manifest: Manifest, path: Path) -> None:
@@ -40,6 +45,8 @@ def write_manifest(manifest: Manifest, path: Path) -> None:
         "profondeur": manifest.max_depth,
         "plafond": manifest.max_articles,
         "seuil_longueur_octets": manifest.min_length,
+        "graine": manifest.seed,
+        "prefixes_exclus": list(manifest.excluded_prefixes),
         "articles": [
             {
                 "titre": entry.title,
@@ -73,6 +80,8 @@ def load_manifest(path: Path) -> Manifest:
             max_articles=int(document["plafond"]),
             min_length=int(document["seuil_longueur_octets"]),
             entries=entries,
+            seed=str(document["graine"]),
+            excluded_prefixes=tuple(str(p) for p in document["prefixes_exclus"]),
         )
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise ValueError(f"Manifeste illisible ({path}) : {error!r}") from None

@@ -1,6 +1,6 @@
 """Constitution du Corpus : Manifeste (liste figée des articles) et téléchargement."""
 
-from .building import BuildReport, build_manifest
+from .building import BuildReport, RequestLimitError, build_manifest
 from .downloading import DownloadReport, download_texts
 from .lengths import LengthDistribution
 from .manifest import Manifest, ManifestEntry, load_manifest, write_manifest
@@ -16,6 +16,7 @@ __all__ = [
     "ManifestEntry",
     "MediaWikiApi",
     "MediaWikiError",
+    "RequestLimitError",
     "SuspectCategory",
     "build_manifest",
     "download_texts",

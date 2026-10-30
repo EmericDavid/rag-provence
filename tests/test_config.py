@@ -119,3 +119,10 @@ def test_la_temperature_et_la_graine_se_reglent_par_l_environnement() -> None:
 
     assert settings.llm_temperature == 0.3
     assert settings.llm_seed == 7
+
+
+def test_le_lot_d_embeddings_se_regle_par_l_environnement_et_reste_positif() -> None:
+    assert load_settings({"RAG_EMBEDDING_BATCH_SIZE": "8"}).embedding_batch_size == 8
+
+    with pytest.raises(ValueError, match="RAG_EMBEDDING_BATCH_SIZE"):
+        load_settings({"RAG_EMBEDDING_BATCH_SIZE": "0"})

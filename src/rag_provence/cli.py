@@ -1,7 +1,9 @@
 """Commandes de la démonstration.
 
     python -m rag_provence verifier              # état d'Ollama, des modèles et de Qdrant
-    python -m rag_provence indexer [--reindexer] # indexe les articles téléchargés dans Qdrant
+    python -m rag_provence indexer [--manifeste M] [--reindexer]
+                                                 # indexe les articles téléchargés dans Qdrant
+                                                 # (relançable : rien n'est recalculé si déjà indexé)
     python -m rag_provence demander "question"   # pose une question, affiche les Sources citées
     python -m rag_provence servir                # lance l'API web
 """
@@ -14,14 +16,23 @@ from pathlib import Path
 import httpx
 
 from rag_provence.config import Settings, load_settings
+from rag_provence.corpus.manifest import load_manifest
 from rag_provence.corpus.storage import load_articles
 from rag_provence.errors import DependencyError
 from rag_provence.health import HealthChecker
+from rag_provence.ingestion import (
+    IngestionProgress,
+    IngestionReport,
+    ManifestSelection,
+    select_by_manifest,
+)
 from rag_provence.pipeline import Rag
 
 DEFAULT_DATA_DIR = Path("data")
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
+# Nombre maximal de titres listés dans un avertissement.
+MAX_TITLES_SHOWN = 20
 
 
 def main(
@@ -63,6 +74,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     index.add_argument("--donnees", type=Path, default=DEFAULT_DATA_DIR)
     index.add_argument(
+        "--manifeste",
+        type=Path,
+        default=None,
+        help="n'indexer que les articles de ce Manifeste, à la Révision listée, et "
+        "signaler ceux dont le texte manque (par défaut : tous les textes téléchargés)",
+    )
+    index.add_argument(
         "--reindexer",
         action="store_true",
         help="remplacer l'index existant (obligatoire après un changement de modèle "
@@ -100,18 +118,103 @@ def _verify(settings: Settings, transport: httpx.BaseTransport | None) -> int:
 
 
 def _index(rag: Rag, args: argparse.Namespace) -> int:
-    articles = load_articles(args.donnees)
-    if not articles:
+    downloaded = load_articles(args.donnees)
+    if not downloaded:
         raise ValueError(
             f"aucun article dans {args.donnees} : lancez d'abord "
             "`python -m rag_provence.corpus telecharger`."
         )
+    articles = downloaded
+    if args.manifeste is not None:
+        selection = select_by_manifest(load_manifest(args.manifeste), downloaded)
+        _report_manifest_gaps(selection)
+        articles = selection.articles
+        if not articles:
+            raise ValueError(
+                f"aucun texte téléchargé ne correspond au Manifeste {args.manifeste} : "
+                "lancez `python -m rag_provence.corpus telecharger`."
+            )
+
+    printer = _ProgressPrinter()
     if args.reindexer:
-        rag.reindex(articles)
+        print("Réindexation explicite : l'index existant est remplacé.")
+        report = rag.reindex(articles, printer)
     else:
-        rag.ingest(articles)
-    print(f"{len(articles)} articles indexés dans la collection.")
+        report = rag.ingest(articles, printer)
+    _print_report(report)
     return 0
+
+
+# Une ligne de progression tous les 5 % des articles : lisible sur des milliers
+# d'articles, sans inonder l'écran.
+_PROGRESS_STEPS = 20
+
+
+class _ProgressPrinter:
+    def __init__(self) -> None:
+        self._last_step = -1
+
+    def __call__(self, progress: IngestionProgress) -> None:
+        total = progress.articles_total
+        step = progress.articles_done * _PROGRESS_STEPS // total if total else 0
+        if step == self._last_step and progress.articles_done < total:
+            return
+        self._last_step = step
+        print(
+            f"Progression : {progress.articles_done}/{total} articles, "
+            f"{progress.passages_done}/{progress.passages_total} Passages",
+            flush=True,
+        )
+
+
+def _report_manifest_gaps(selection: ManifestSelection) -> None:
+    for label, titles in (
+        ("sans texte téléchargé", selection.not_downloaded),
+        ("téléchargés dans une autre Révision que celle du Manifeste", selection.other_revision),
+    ):
+        if not titles:
+            continue
+        shown = ", ".join(titles[:MAX_TITLES_SHOWN])
+        more = len(titles) - MAX_TITLES_SHOWN
+        suffix = f" et {more} autres" if more > 0 else ""
+        print(
+            f"Attention : {len(titles)} articles du Manifeste {label} (ignorés) : "
+            f"{shown}{suffix}.",
+            file=sys.stderr,
+        )
+    if selection.outside_manifest:
+        print(
+            f"{selection.outside_manifest} textes téléchargés hors Manifeste (ignorés)."
+        )
+
+
+def _print_report(report: IngestionReport) -> None:
+    print(
+        f"Ingestion terminée : {_count(report.articles, 'article indexé', 'articles indexés')}, "
+        f"{report.passages} Passages ({report.passages_embedded} calculés, "
+        f"{report.passages_unchanged} déjà présents), "
+        f"durée {_format_duration(report.seconds)}."
+    )
+    print(
+        f"Articles : {report.articles_indexed} écrits (nouveaux ou modifiés), "
+        f"{report.articles_unchanged} déjà à jour."
+    )
+    if report.unchanged:
+        print(
+            "L'index n'a pas changé : tous les articles étaient déjà indexés pour "
+            "ces Révisions, ce découpage et ce modèle d'embeddings."
+        )
+
+
+def _count(number: int, singular: str, plural: str) -> str:
+    return f"{number} {singular if number == 1 else plural}"
+
+
+def _format_duration(seconds: float) -> str:
+    if seconds < 60:
+        return f"{seconds:.1f} s".replace(".", ",")
+    minutes, rest = divmod(round(seconds), 60)
+    return f"{minutes} min {rest:02d} s"
 
 
 def _ask(rag: Rag, question: str) -> int:

@@ -41,6 +41,11 @@ class Settings:
     passage_max_chars: int = 1500
     passage_overlap_chars: int = 200
 
+    # Nombre de Passages visé par lot d'embeddings à l'ingestion (un article n'est
+    # jamais réparti sur deux lots). Valeur de départ, à confirmer par une mesure
+    # à petite échelle.
+    embedding_batch_size: int = 32
+
     # Nombre de candidats récupérés puis gardés après reranking. Valeurs de
     # départ, à régler avec l'évaluation.
     retrieval_candidates: int = 20
@@ -67,6 +72,11 @@ class Settings:
                 f"{ENV_PREFIX}PASSAGE_OVERLAP_CHARS : le chevauchement doit être "
                 f"inférieur à la taille maximale des passages "
                 f"({ENV_PREFIX}PASSAGE_MAX_CHARS)"
+            )
+        if self.embedding_batch_size < 1:
+            raise ValueError(
+                f"{ENV_PREFIX}EMBEDDING_BATCH_SIZE : le lot doit contenir au moins "
+                "un Passage"
             )
         if not 1 <= self.reranking_keep <= self.retrieval_candidates:
             raise ValueError(

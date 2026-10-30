@@ -9,7 +9,11 @@ from rag_provence.store import create_server_client
 def build_rag(settings: Settings) -> Rag:
     """Pipeline branché sur les vrais services, selon les réglages."""
     return Rag(
-        embedder=OllamaEmbedder(settings.ollama_url, settings.embedding_model),
+        embedder=OllamaEmbedder(
+            settings.ollama_url,
+            settings.embedding_model,
+            batch_size=settings.embedding_batch_size,
+        ),
         generator=OllamaGenerator(
             settings.ollama_url,
             settings.llm_model,

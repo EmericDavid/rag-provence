@@ -1,13 +1,14 @@
 """Pipeline de réponse : ingestion, recherche vectorielle, génération."""
 
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from qdrant_client import QdrantClient
 
 from rag_provence.articles import Article
 from rag_provence.config import Settings
-from rag_provence.passages import split_article
+from rag_provence.ingestion import IngestionReport, ProgressCallback, ingest_articles
 from rag_provence.ports import Embedder, Generator
 from rag_provence.sources import CitedSource, cite_sources
 from rag_provence.store import PassageStore, create_memory_client
@@ -36,7 +37,9 @@ class Rag:
         generator: Generator,
         settings: Settings,
         qdrant_client: QdrantClient | None = None,
+        clock: Callable[[], float] = time.perf_counter,
     ) -> None:
+        self._clock = clock
         self._embedder = embedder
         self._generator = generator
         self._settings = settings
@@ -50,23 +53,25 @@ class Rag:
     def settings(self) -> Settings:
         return self._settings
 
-    def reindex(self, articles: Sequence[Article]) -> None:
+    def reindex(
+        self, articles: Sequence[Article], progress: ProgressCallback | None = None
+    ) -> IngestionReport:
         """Remplace l'index par celui du modèle d'embeddings courant."""
         self._store.drop()
-        self.ingest(articles)
+        return self.ingest(articles, progress)
 
-    def ingest(self, articles: Sequence[Article]) -> None:
-        settings = self._settings
-        self._store.check_model()
-        passages = [
-            passage
-            for article in articles
-            for passage in split_article(
-                article, settings.passage_max_chars, settings.passage_overlap_chars
-            )
-        ]
-        vectors = self._embedder.embed_documents([p.indexed_text for p in passages])
-        self._store.upsert(passages, vectors)
+    def ingest(
+        self, articles: Sequence[Article], progress: ProgressCallback | None = None
+    ) -> IngestionReport:
+        """Indexe les articles ; ne recalcule pas ceux qui sont déjà indexés."""
+        return ingest_articles(
+            articles,
+            embedder=self._embedder,
+            store=self._store,
+            settings=self._settings,
+            clock=self._clock,
+            progress=progress,
+        )
 
     def ask(self, question: str) -> Answer:
         query = self._embedder.embed_query(question, QUERY_INSTRUCTION)

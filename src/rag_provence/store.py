@@ -1,5 +1,6 @@
 """Magasin vectoriel des Passages, sur Qdrant."""
 
+import hashlib
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -34,10 +35,36 @@ def create_server_client(url: str) -> QdrantClient:
 _MODEL_KEY = "embedding_model"
 _DIMENSION_KEY = "embedding_dimension"
 
+# Points lus par page de parcours de la collection : valeur de départ.
+_SCROLL_PAGE_SIZE = 1000
+
 
 def _point_id(passage: Passage, rank: int) -> str:
-    key = f"{passage.page_id}/{passage.revision_id}/{passage.section_title}/{rank}"
+    # Le condensat du texte fait changer l'identifiant quand le découpage change
+    # (taille des Passages) : l'ingestion reconnaît ainsi un article déjà indexé
+    # avec exactement ces Passages, et seulement celui-là.
+    digest = hashlib.sha256(passage.text.encode("utf-8")).hexdigest()
+    key = (
+        f"{passage.page_id}/{passage.revision_id}/{passage.section_title}/{rank}/"
+        f"{digest}"
+    )
     return str(uuid.uuid5(_POINT_NAMESPACE, key))
+
+
+def point_ids(passages: Sequence[Passage]) -> list[str]:
+    """Identifiants des points de ces Passages, dans le même ordre.
+
+    Ils dépendent de la Révision, de la section, du rang dans la section et du
+    texte : réindexer les mêmes Passages réécrit les mêmes points.
+    """
+    ranks: dict[tuple[int, int, str], int] = {}
+    ids: list[str] = []
+    for passage in passages:
+        section = (passage.page_id, passage.revision_id, passage.section_title)
+        rank = ranks.get(section, 0)
+        ranks[section] = rank + 1
+        ids.append(_point_id(passage, rank))
+    return ids
 
 
 class PassageStore:
@@ -103,15 +130,13 @@ class PassageStore:
             )
         else:
             self._check_compatible(len(vectors[0]))
-        ranks: dict[tuple[int, int, str], int] = {}
         points: list[models.PointStruct] = []
-        for passage, vector in zip(passages, vectors, strict=True):
-            section = (passage.page_id, passage.revision_id, passage.section_title)
-            rank = ranks.get(section, 0)
-            ranks[section] = rank + 1
+        for passage, vector, point_id in zip(
+            passages, vectors, point_ids(passages), strict=True
+        ):
             points.append(
                 models.PointStruct(
-                    id=_point_id(passage, rank),
+                    id=point_id,
                     vector=list(vector),
                     payload={
                         "article_title": passage.article_title,
@@ -123,6 +148,32 @@ class PassageStore:
                 )
             )
         self._client.upsert(self._collection, points=points)
+
+    def indexed_point_ids(self) -> dict[int, set[str]]:
+        """Identifiants des points déjà écrits, par identifiant de page."""
+        indexed: dict[int, set[str]] = {}
+        if not self._client.collection_exists(self._collection):
+            return indexed
+        offset: models.ExtendedPointId | None = None
+        while True:
+            points, offset = self._client.scroll(
+                self._collection,
+                limit=_SCROLL_PAGE_SIZE,
+                offset=offset,
+                with_payload=["page_id"],
+                with_vectors=False,
+            )
+            for point in points:
+                page_id = int((point.payload or {})["page_id"])
+                indexed.setdefault(page_id, set()).add(str(point.id))
+            if offset is None:
+                return indexed
+
+    def delete_points(self, ids: Sequence[str]) -> None:
+        if ids:
+            self._client.delete(
+                self._collection, points_selector=models.PointIdsList(points=list(ids))
+            )
 
     def search(self, vector: Sequence[float], limit: int) -> list[RetrievedPassage]:
         if not self._client.collection_exists(self._collection):

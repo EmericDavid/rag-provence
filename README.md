@@ -50,6 +50,17 @@ uv run python -m rag_provence demander "Pourquoi les papes se sont-ils installé
 
 La réponse est suivie de ses Sources citées (article, section, Révision et lien). Quand les Passages ne suffisent pas, l'assistant répond qu'il ne trouve pas la réponse dans les sources. Pour lancer l'API (route `/health` comprise) : `uv run python -m rag_provence servir`.
 
+### Ingestion du Corpus
+
+```bash
+uv run python -m rag_provence.corpus telecharger   # textes des Révisions du Manifeste
+uv run python -m rag_provence indexer --manifeste corpus/manifeste.json
+```
+
+`indexer` lit le Manifeste et les textes téléchargés (`data/`), découpe chaque article par sections, embedde les Passages par lots (`RAG_EMBEDDING_BATCH_SIZE`, 32 par défaut) et les écrit dans Qdrant. Il affiche sa progression, puis le nombre d'articles, de Passages et la durée. Il signale les articles du Manifeste dont le texte manque.
+
+La commande est relançable : un article déjà indexé avec la même Révision, le même découpage (`RAG_PASSAGE_MAX_CHARS`, `RAG_PASSAGE_OVERLAP_CHARS`) et le même modèle d'embeddings n'est ni recalculé ni réécrit, et la commande dit « L'index n'a pas changé ». Une ingestion interrompue reprend où elle s'est arrêtée. Une nouvelle Révision ou un autre découpage ne recalcule que les articles concernés et remplace leurs anciens Passages. Les textes (`data/`) et les index (volume Docker de Qdrant) ne sont pas versionnés.
+
 Changer le modèle d'embeddings (`RAG_EMBEDDING_MODEL`) impose de réindexer : le modèle et la dimension des vecteurs sont enregistrés dans la collection, et `indexer` refuse de les mélanger. Ajouter `--reindexer` remplace l'index.
 
 **VRAM observée** (RTX 4070 SUPER, 12 Go, le 2026-10-31, `nvidia-smi` et `ollama ps`, prompts de RAG de 5 Passages, soit environ 1 700 jetons, avec un contexte de 8192) : `ministral-3:8b` occupe environ 6,9 Gio et `qwen3-embedding:0.6b` environ 1,3 Gio. Avec les deux modèles chargés, 10 692 MiB sont utilisés sur 12 282 MiB (le bureau Windows en prenait 2 256 MiB). C'est une observation sur cette machine, pas un résultat d'évaluation.

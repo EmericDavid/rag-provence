@@ -46,6 +46,11 @@ class Settings:
     # qu'aucun refus par seuil n'est appliqué.
     min_relevance_score: float | None = None
 
+    # Contact (adresse e-mail ou URL) inscrit dans le User-Agent des requêtes à
+    # l'API MediaWiki, comme l'exige la politique d'usage de Wikimedia.
+    # Jamais écrit dans le dépôt : à fournir par RAG_WIKIMEDIA_CONTACT.
+    wikimedia_contact: str = ""
+
     # Services locaux.
     ollama_url: str = "http://localhost:11434"
     qdrant_url: str = "http://localhost:6333"

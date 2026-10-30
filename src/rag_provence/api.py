@@ -1,8 +1,11 @@
 """API web : route de question (non streamée à ce stade)."""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from rag_provence.errors import DependencyError
+from rag_provence.health import HealthChecker
 from rag_provence.pipeline import Rag
 
 
@@ -25,8 +28,40 @@ class AskResponse(BaseModel):
     refused: bool
 
 
-def create_app(rag: Rag) -> FastAPI:
+class DependencyModel(BaseModel):
+    name: str
+    ok: bool
+    message: str
+
+
+class HealthResponse(BaseModel):
+    ok: bool
+    dependencies: list[DependencyModel]
+
+
+def create_app(rag: Rag, health: HealthChecker | None = None) -> FastAPI:
+    """`health` permet d'injecter un contrôle simulé (tests)."""
     app = FastAPI(title="Assistant RAG Provence")
+    checker = health if health is not None else HealthChecker(rag.settings)
+
+    @app.get("/health")
+    def get_health() -> JSONResponse:
+        report = checker.check()
+        body = HealthResponse(
+            ok=report.ok,
+            dependencies=[
+                DependencyModel(name=d.name, ok=d.ok, message=d.message)
+                for d in report.dependencies
+            ],
+        )
+        return JSONResponse(
+            status_code=200 if report.ok else 503, content=body.model_dump()
+        )
+
+    @app.exception_handler(DependencyError)
+    def dependency_error(request: Request, error: DependencyError) -> JSONResponse:
+        # Message déjà rédigé en français, avec l'action à faire.
+        return JSONResponse(status_code=503, content={"detail": str(error)})
 
     @app.post("/ask")
     def ask(request: AskRequest) -> AskResponse:

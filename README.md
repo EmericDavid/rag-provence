@@ -23,6 +23,37 @@ docker compose up -d
 docker compose down
 ```
 
+## Démonstration en ligne de commande
+
+Elle utilise les vrais services : Ollama pour les embeddings et la génération, Qdrant en serveur. Prérequis : [Ollama](https://ollama.com/) installé, Docker Desktop lancé.
+
+```bash
+ollama pull ministral-3:8b
+ollama pull qwen3-embedding:0.6b
+docker compose up -d
+uv sync
+
+# Vérifier ce qui manque (modèle non téléchargé, service non démarré)
+uv run python -m rag_provence verifier
+
+# Constituer un petit Manifeste (6 articles) puis télécharger leur texte.
+# Wikimedia exige un contact dans le User-Agent : adresse e-mail ou URL, passée
+# par l'environnement de la commande, jamais écrite dans un fichier du dépôt.
+export RAG_WIKIMEDIA_CONTACT="votre-contact"
+uv run python -m rag_provence.corpus construire --racine "Catégorie:Avignon" --profondeur 0 --plafond 6 --manifeste demo/manifeste.json
+uv run python -m rag_provence.corpus telecharger --manifeste demo/manifeste.json --donnees demo/data
+
+# Indexer dans Qdrant, puis poser une question
+uv run python -m rag_provence indexer --donnees demo/data
+uv run python -m rag_provence demander "Pourquoi les papes se sont-ils installés à Avignon ?"
+```
+
+La réponse est suivie de ses Sources citées (article, section, Révision et lien). Quand les Passages ne suffisent pas, l'assistant répond qu'il ne trouve pas la réponse dans les sources. Pour lancer l'API (route `/health` comprise) : `uv run python -m rag_provence servir`.
+
+Changer le modèle d'embeddings (`RAG_EMBEDDING_MODEL`) impose de réindexer : le modèle et la dimension des vecteurs sont enregistrés dans la collection, et `indexer` refuse de les mélanger. Ajouter `--reindexer` remplace l'index.
+
+**VRAM observée** (RTX 4070 SUPER, 12 Go, le 2026-10-31, `nvidia-smi` et `ollama ps`, prompts de RAG de 5 Passages, soit environ 1 700 jetons, avec un contexte de 8192) : `ministral-3:8b` occupe environ 6,9 Gio et `qwen3-embedding:0.6b` environ 1,3 Gio. Avec les deux modèles chargés, 10 692 MiB sont utilisés sur 12 282 MiB (le bureau Windows en prenait 2 256 MiB). C'est une observation sur cette machine, pas un résultat d'évaluation.
+
 Les réglages (modèles, tailles de passages, etc.) ont des valeurs par défaut et se remplacent par des variables d'environnement préfixées par `RAG_` (par exemple `RAG_EMBEDDING_MODEL`). Voir `src/rag_provence/config.py`.
 
 ## Licences et attribution

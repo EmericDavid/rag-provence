@@ -43,10 +43,21 @@ class Rag:
         self._store = PassageStore(
             qdrant_client if qdrant_client is not None else create_memory_client(),
             settings.qdrant_collection,
+            settings.embedding_model,
         )
+
+    @property
+    def settings(self) -> Settings:
+        return self._settings
+
+    def reindex(self, articles: Sequence[Article]) -> None:
+        """Remplace l'index par celui du modèle d'embeddings courant."""
+        self._store.drop()
+        self.ingest(articles)
 
     def ingest(self, articles: Sequence[Article]) -> None:
         settings = self._settings
+        self._store.check_model()
         passages = [
             passage
             for article in articles

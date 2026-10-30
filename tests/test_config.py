@@ -105,3 +105,17 @@ def test_les_reglages_sont_immuables() -> None:
 
     with pytest.raises(AttributeError):
         settings.llm_model = "autre"  # type: ignore[misc]
+
+
+def test_la_generation_est_deterministe_par_defaut() -> None:
+    settings = load_settings({})
+
+    assert settings.llm_temperature == 0.0
+    assert isinstance(settings.llm_seed, int)
+
+
+def test_la_temperature_et_la_graine_se_reglent_par_l_environnement() -> None:
+    settings = load_settings({"RAG_LLM_TEMPERATURE": "0.3", "RAG_LLM_SEED": "7"})
+
+    assert settings.llm_temperature == 0.3
+    assert settings.llm_seed == 7

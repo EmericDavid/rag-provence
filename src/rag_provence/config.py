@@ -31,6 +31,11 @@ class Settings:
     # de VRAM : valeur de départ, à confirmer avec `ollama ps`.
     llm_context_tokens: int = 8192
 
+    # Génération déterministe pour les évaluations : température 0 et graine
+    # fixe (la valeur de la graine est arbitraire).
+    llm_temperature: float = 0.0
+    llm_seed: int = 42
+
     # Taille des passages en caractères. Valeurs de départ, à régler avec
     # l'évaluation, pas des résultats mesurés.
     passage_max_chars: int = 1500
@@ -107,6 +112,8 @@ def _parser_for(annotation: object) -> Callable[[str], Any]:
         return _parse_bool
     if annotation is int:
         return _parse_int
+    if annotation is float:
+        return _parse_float
     if annotation is str:
         return str
     if get_origin(annotation) is Literal:

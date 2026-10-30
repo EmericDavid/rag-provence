@@ -1,0 +1,30 @@
+"""Interfaces étroites des modèles externes.
+
+Les adaptateurs réels (par exemple Ollama) et les doublures de test
+implémentent ces protocoles ; le pipeline ne connaît rien d'autre d'eux.
+"""
+
+from collections.abc import Sequence
+from typing import Protocol
+
+from rag_provence.passages import Passage
+
+
+class Embedder(Protocol):
+    def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
+        """Embeddings des textes de Passages, dans le même ordre."""
+        ...
+
+    def embed_query(self, text: str, instruction: str | None = None) -> list[float]:
+        """Embedding d'une question, avec l'instruction de requête de l'éditeur."""
+        ...
+
+
+class Generator(Protocol):
+    def generate(self, question: str, passages: Sequence[Passage]) -> str:
+        """Rédige la réponse à partir des seuls Passages fournis.
+
+        Le Passage de rang i (en partant de 0) porte le numéro i + 1 : la réponse
+        doit le citer sous la forme [i + 1].
+        """
+        ...

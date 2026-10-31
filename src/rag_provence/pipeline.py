@@ -131,10 +131,15 @@ class Rag:
         return CandidateRanking(vector=candidates, reranked=reranked)
 
     def ask(self, question: str) -> Answer:
+        return self.ask_with_passages(question)[0]
+
+    def ask_with_passages(self, question: str) -> tuple[Answer, list[Passage]]:
+        """Comme `ask`, avec les Passages fournis au générateur (vide en cas de refus
+        par seuil). Sert à la relecture de fidélité."""
         kept = self._retrieve(question)
         if kept is None:
-            return Answer(text=REFUSAL_MESSAGE, refused=True)
-        return _finish(self._generator.generate(question, kept), kept)
+            return Answer(text=REFUSAL_MESSAGE, refused=True), []
+        return _finish(self._generator.generate(question, kept), kept), kept
 
     def ask_stream(self, question: str) -> Iterator[StreamEvent]:
         """Comme `ask`, mais la réponse arrive par fragments, suivis d'un `Completed`.

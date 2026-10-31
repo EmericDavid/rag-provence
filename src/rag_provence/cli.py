@@ -8,6 +8,10 @@
     python -m rag_provence servir                # lance l'API web
     python -m rag_provence evaluer [--questions Q] [--sortie S]
                                                  # hit@k et MRR avec et sans reranking
+    python -m rag_provence preparer-relecture [--questions Q] [--sortie S] [--graine G] [--taille N]
+                                                 # fichier de relecture de fidélité
+    python -m rag_provence compter-relecture FICHIER
+                                                 # comptes bruts des verdicts saisis
 """
 
 import argparse
@@ -28,6 +32,13 @@ from rag_provence.evaluation import (
     format_table,
     load_evaluation_set,
 )
+from rag_provence.fidelity import (
+    DEFAULT_DRAW_SEED,
+    SAMPLE_SIZE,
+    build_review,
+    count_verdicts,
+    format_counts,
+)
 from rag_provence.health import HealthChecker
 from rag_provence.ingestion import (
     IngestionProgress,
@@ -40,6 +51,7 @@ from rag_provence.pipeline import Rag
 DEFAULT_DATA_DIR = Path("data")
 DEFAULT_QUESTIONS = Path("eval") / "questions-candidates.json"
 DEFAULT_RESULTS_DIR = Path("eval") / "results"
+DEFAULT_REVIEW = Path("eval") / "relecture-fidelite.md"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
 # Nombre maximal de titres listés dans un avertissement.
@@ -65,6 +77,10 @@ def main(
             return _ask(_rag(active, rag), args.question)
         if args.command == "evaluer":
             return _evaluate(active, _rag(active, rag), args, transport)
+        if args.command == "preparer-relecture":
+            return _prepare_review(active, _rag(active, rag), args, transport)
+        if args.command == "compter-relecture":
+            return _count_review(args)
         return _serve(_rag(active, rag), args)
     except (DependencyError, ValueError) as error:
         print(f"Erreur : {error}", file=sys.stderr)
@@ -114,6 +130,20 @@ def _parser() -> argparse.ArgumentParser:
         default=None,
         help="fichier de résultats JSON (par défaut : eval/results/resultats-AAAA-MM-JJ.json)",
     )
+
+    review = commands.add_parser(
+        "preparer-relecture",
+        help="préparer le fichier de relecture manuelle de fidélité (champs vides)",
+    )
+    review.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
+    review.add_argument("--sortie", type=Path, default=DEFAULT_REVIEW)
+    review.add_argument("--graine", type=int, default=DEFAULT_DRAW_SEED)
+    review.add_argument("--taille", type=int, default=SAMPLE_SIZE)
+
+    count = commands.add_parser(
+        "compter-relecture", help="afficher les comptes bruts d'un fichier de relecture rempli"
+    )
+    count.add_argument("fichier", type=Path)
 
     serve = commands.add_parser("servir", help="lancer l'API web")
     serve.add_argument("--hote", default=DEFAULT_HOST)
@@ -279,6 +309,35 @@ def _evaluate(
     )
     print(format_table(result))
     print(f"Résultats écrits dans {output}.")
+    return 0
+
+
+def _prepare_review(
+    settings: Settings,
+    rag: Rag,
+    args: argparse.Namespace,
+    transport: httpx.BaseTransport | None,
+) -> int:
+    questions = load_evaluation_set(args.questions)
+    text = build_review(
+        rag,
+        questions,
+        settings,
+        collect_model_versions(settings, transport),
+        size=args.taille,
+        seed=args.graine,
+        source=args.questions.name,
+    )
+    args.sortie.parent.mkdir(parents=True, exist_ok=True)
+    args.sortie.write_text(text, encoding="utf-8")
+    print(f"Fichier de relecture écrit dans {args.sortie} (champs de verdict vides).")
+    return 0
+
+
+def _count_review(args: argparse.Namespace) -> int:
+    if not args.fichier.is_file():
+        raise ValueError(f"fichier introuvable : {args.fichier}")
+    print(format_counts(count_verdicts(args.fichier.read_text(encoding="utf-8"))))
     return 0
 
 

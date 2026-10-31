@@ -1,0 +1,1512 @@
+{
+  "lisez_moi": [
+    "Questions candidates du Jeu d'évaluation. Ce fichier est une liste de propositions : l'auteur garde, corrige ou rejette chaque candidate.",
+    "Format : un objet JSON avec les clés 'lisez_moi', 'methode', 'repartition' et 'questions'. Chaque élément de 'questions' contient : id, question, type, reponse_attendue, articles_reference, justification, provenance, date, validee_par_auteur.",
+    "type : fait_precis (un fait dans un Passage), plusieurs_passages (réponse répartie sur plusieurs Passages ou Articles), distinction_voisins (deux communes, monuments ou ouvrages voisins à ne pas confondre), sans_reponse (Question sans réponse, absente du Corpus).",
+    "articles_reference : liste des Articles de référence (titre, page_id, revision_id du Manifeste, rang_tirage dans le tirage au sort). Vide pour les Questions sans réponse, qui sont exclues de hit@k et de MRR.",
+    "justification : pour chaque Article de référence, la phrase exacte du texte qui justifie la réponse (copiée de la Révision du Manifeste, pour faciliter la validation). Les questions sans réponse portent à la place 'verification_absence' (recherche textuelle dans le texte des articles du Corpus).",
+    "provenance : « rédigée par Claude », date du 2026-10-31. validee_par_auteur : false tant que l'auteur n'a pas validé la question ; le script d'évaluation ne doit retenir que les questions à true.",
+    "Les phrases justificatives sont de courts extraits d'articles de Wikipédia FR (licence CC BY-SA 4.0), identifiés par leur titre et leur Révision.",
+    "Les questions sont reformulées sans reprendre les phrases du texte. Les titres d'articles ne figurent pas dans les questions, sauf pour les questions de type distinction_voisins où il faut nommer les communes ou ouvrages à distinguer (sans reprendre le titre complet quand c'est possible)."
+  ],
+  "methode": {
+    "graine": 20261031,
+    "tirage": "Articles du Manifeste (corpus/manifeste.json) triés par page_id, mélangés par random.Random(20261031).shuffle ; parcours dans l'ordre du mélange en ne gardant que les articles dont le texte brut compte au moins 3000 caractères (pour avoir de quoi rédiger une question) ; les 150 premiers forment le tirage, numérotés de 1 à 150 (champ rang_tirage). Les articles de référence utilisés sont tous issus de ces 150 premiers rangs.",
+    "lecture": "Le texte de chaque article utilisé a été lu avant la rédaction de sa question. Les phrases justificatives sont vérifiées par recherche exacte dans le texte de la Révision du Manifeste.",
+    "questions_sans_reponse": "Vérifiées absentes par recherche textuelle dans l'ensemble des articles téléchargés (4036 fichiers) ; le détail figure dans verification_absence."
+  },
+  "repartition": {
+    "fait_precis": 33,
+    "plusieurs_passages": 11,
+    "distinction_voisins": 11,
+    "sans_reponse": 5,
+    "total": 60
+  },
+  "questions": [
+    {
+      "id": "Q01",
+      "question": "À quel roi de France le nom actuel d'une vallée des Écrins proche de Briançon rend-il hommage ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Louis XI",
+      "articles_reference": [
+        {
+          "titre": "Vallée de la Vallouise",
+          "page_id": 10708250,
+          "revision_id": 239302750,
+          "rang_tirage": 1
+        }
+      ],
+      "justification": [
+        {
+          "article": "Vallée de la Vallouise",
+          "phrase": "Le nom actuel de Vallouise (Vallée Louise) rend hommage à Louis XI (1423-1483)"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q02",
+      "question": "Quel nom de pape a pris en 1378 l'ancien grand vicaire d'un évêque d'Apt devenu archevêque de Naples ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Urbain VI (Bartolomeo Prignano)",
+      "articles_reference": [
+        {
+          "titre": "Bertrand de Meissenier",
+          "page_id": 10749280,
+          "revision_id": 232914522,
+          "rang_tirage": 2
+        }
+      ],
+      "justification": [
+        {
+          "article": "Bertrand de Meissenier",
+          "phrase": "à son Grand Vicaire Bartolomeo Prignano qui est élu pape, en 1378, et qui prend alors le nom d'Urbain VI"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q03",
+      "question": "Sur quelle radio locale marseillaise l'émission Prélude, consacrée au rap et à la danse urbaine, est-elle diffusée dès 1983 ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Radio Star",
+      "articles_reference": [
+        {
+          "titre": "Hip-hop à Marseille",
+          "page_id": 9468963,
+          "revision_id": 240042173,
+          "rang_tirage": 3
+        }
+      ],
+      "justification": [
+        {
+          "article": "Hip-hop à Marseille",
+          "phrase": "Le mouvement hip-hop arrive à Marseille avec l'émission Prélude, sur Radio Star, en 1983"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q04",
+      "question": "Pourquoi les évêques d'un ancien diocèse des Alpes-de-Haute-Provence supprimé en 1790 ont-ils résidé à Entrevaux plutôt qu'à l'emplacement de leur siège d'origine ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Entrevaux était plus facile à défendre",
+      "articles_reference": [
+        {
+          "titre": "Diocèse de Glandèves",
+          "page_id": 3391984,
+          "revision_id": 236907056,
+          "rang_tirage": 10
+        }
+      ],
+      "justification": [
+        {
+          "article": "Diocèse de Glandèves",
+          "phrase": "Les évêques de Glandèves résidèrent à Entrevaux, plus facile à défendre."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q05",
+      "question": "À quelle date un arrêté a-t-il inscrit à l'inventaire des sites pittoresques des Alpes-Maritimes le littoral situé entre la vallée du Var et le massif de l'Esterel ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Le 10 octobre 1974",
+      "articles_reference": [
+        {
+          "titre": "Bande côtière de Nice à Théoule",
+          "page_id": 15717253,
+          "revision_id": 225446149,
+          "rang_tirage": 11
+        }
+      ],
+      "justification": [
+        {
+          "article": "Bande côtière de Nice à Théoule",
+          "phrase": "inscrit à l'inventaire des sites pittoresques du département des Alpes-Maritimes par arrêté du 10 octobre 1974"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q06",
+      "question": "En quelle année la race d'âne grise à croix de saint André a-t-elle été reconnue par le ministère de l'Agriculture ?",
+      "type": "fait_precis",
+      "reponse_attendue": "1995",
+      "articles_reference": [
+        {
+          "titre": "Âne de Provence",
+          "page_id": 114558,
+          "revision_id": 232256554,
+          "rang_tirage": 12
+        }
+      ],
+      "justification": [
+        {
+          "article": "Âne de Provence",
+          "phrase": "La race a été reconnue par le Ministère de l’Agriculture en 1995."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q07",
+      "question": "Dans quel palais d'Avignon est actuellement abritée une bibliothèque de plus de 90 000 ouvrages anciens, rattachée à une fondation créée sous Napoléon Ier ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Le palais du cardinal Ceccano",
+      "articles_reference": [
+        {
+          "titre": "Fondation Calvet",
+          "page_id": 3821859,
+          "revision_id": 237082471,
+          "rang_tirage": 15
+        }
+      ],
+      "justification": [
+        {
+          "article": "Fondation Calvet",
+          "phrase": "Une bibliothèque dite « bibliothèque Calvet » riche de plus de 90 000 ouvrages anciens, est abritée actuellement dans le palais du cardinal Ceccano."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q08",
+      "question": "Quel nom porte la tour d'angle la mieux conservée du rempart antique, au sud-ouest de la ville fondée par les Phocéens et nommée Antipolis ?",
+      "type": "fait_precis",
+      "reponse_attendue": "La Tourraque",
+      "articles_reference": [
+        {
+          "titre": "Enceinte gréco-romaine d'Antibes",
+          "page_id": 7119166,
+          "revision_id": 236067183,
+          "rang_tirage": 18
+        }
+      ],
+      "justification": [
+        {
+          "article": "Enceinte gréco-romaine d'Antibes",
+          "phrase": "La partie la mieux conservée se trouve au sud-ouest avec la tour d'angle appelée la Tourraque"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q09",
+      "question": "Quelle est la moyenne annuelle de température sur le littoral varois ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Entre 16 et 17 °C",
+      "articles_reference": [
+        {
+          "titre": "Climat du Var",
+          "page_id": 1831152,
+          "revision_id": 218187665,
+          "rang_tirage": 21
+        }
+      ],
+      "justification": [
+        {
+          "article": "Climat du Var",
+          "phrase": "une moyenne annuelle comprise entre 16 et 17 °C"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q10",
+      "question": "Combien de papes et d'antipapes ont séjourné dans la préfecture du Vaucluse entre 1309 et 1423 ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Sept papes puis deux antipapes",
+      "articles_reference": [
+        {
+          "titre": "Avignon",
+          "page_id": 1773622,
+          "revision_id": 240392902,
+          "rang_tirage": 19
+        }
+      ],
+      "justification": [
+        {
+          "article": "Avignon",
+          "phrase": "l'installation dans la ville de sept papes puis deux antipapes de 1309 à 1423"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q11",
+      "question": "Quel universitaire a créé l'enseignement du chinois à la faculté des lettres d'Aix-en-Provence en 1966 ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Léon Vandermeersch",
+      "articles_reference": [
+        {
+          "titre": "Léon Vandermeersch",
+          "page_id": 4649353,
+          "revision_id": 240427511,
+          "rang_tirage": 4
+        }
+      ],
+      "justification": [
+        {
+          "article": "Léon Vandermeersch",
+          "phrase": "En 1966, il intègre la Faculté des lettres d'Aix-en-Provence, où il crée l'enseignement du chinois (1966-1973)"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q12",
+      "question": "Qui a été élu grand maître du Grand Orient de France en août 2013, lors d'un conseil de l'ordre tenu à Nice ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Daniel Keller",
+      "articles_reference": [
+        {
+          "titre": "Daniel Keller",
+          "page_id": 8423593,
+          "revision_id": 238145135,
+          "rang_tirage": 25
+        }
+      ],
+      "justification": [
+        {
+          "article": "Daniel Keller",
+          "phrase": "En août 2013, dès le début de sa première montée au conseil de l'ordre à Nice, Daniel Keller est élu grand maître du Grand Orient de France."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q13",
+      "question": "Qui a réalisé la comédie romantique sortie en 2006 dans laquelle un serveur d'hôtel de Biarritz est pris pour un milliardaire ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Pierre Salvadori",
+      "articles_reference": [
+        {
+          "titre": "Hors de prix",
+          "page_id": 1242706,
+          "revision_id": 239161583,
+          "rang_tirage": 14
+        }
+      ],
+      "justification": [
+        {
+          "article": "Hors de prix",
+          "phrase": "Hors de prix est un film français réalisé par Pierre Salvadori et sorti en 2006."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q14",
+      "question": "Sous la direction de quel historien un enseignant niçois a-t-il soutenu en 1996 une thèse sur la politique étrangère de Georges Bidault ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Ralph Schor",
+      "articles_reference": [
+        {
+          "titre": "Jean-Rémy Bézias",
+          "page_id": 5921216,
+          "revision_id": 239093768,
+          "rang_tirage": 17
+        }
+      ],
+      "justification": [
+        {
+          "article": "Jean-Rémy Bézias",
+          "phrase": "son doctorat sous la direction de Ralph Schor en 1996 avec une thèse sur la politique étrangère de Georges Bidault"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q15",
+      "question": "Depuis quand se tient un marché aux truffes dans la capitale de l'enclave des papes ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Depuis le début du XXe siècle (de novembre à mars)",
+      "articles_reference": [
+        {
+          "titre": "Marché de Valréas",
+          "page_id": 7053404,
+          "revision_id": 240007668,
+          "rang_tirage": 27
+        }
+      ],
+      "justification": [
+        {
+          "article": "Marché de Valréas",
+          "phrase": "s'est adjoint, de novembre à mars, un marché aux truffes depuis le début du XXe siècle"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q16",
+      "question": "Combien de bracelets en bronze portait le squelette de femme découvert en 1903 sur un plateau dominant la plaine de Bouc-Bel-Air ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Huit bracelets en bronze",
+      "articles_reference": [
+        {
+          "titre": "Oppidum du Baou-Roux",
+          "page_id": 14986643,
+          "revision_id": 213567771,
+          "rang_tirage": 36
+        }
+      ],
+      "justification": [
+        {
+          "article": "Oppidum du Baou-Roux",
+          "phrase": "En 1903, Félix Tennevin, trouve à 60 cm sous la surface du sol un squelette de femme qui paraissait enterré rituellement et portait huit bracelets en bronze et deux bagues en fer."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q17",
+      "question": "Qui a conduit la construction, achevée en quatre ans à partir de 1481, du mur de 1,5 km entourant un domaine de Bargemon ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Françoise de Grasse",
+      "articles_reference": [
+        {
+          "titre": "Château du Reclos",
+          "page_id": 6023268,
+          "revision_id": 239536264,
+          "rang_tirage": 38
+        }
+      ],
+      "justification": [
+        {
+          "article": "Château du Reclos",
+          "phrase": "L'édification de l’ensemble dura quatre ans et fut conduite, par Françoise de Grasse, l'épouse de Christophe de Villeneuve."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q18",
+      "question": "Combien d'espèces d'oiseaux a-t-on identifiées en 2008 dans la cuvette asséchée située au sud des Alpilles ?",
+      "type": "fait_precis",
+      "reponse_attendue": "222 espèces d'oiseaux",
+      "articles_reference": [
+        {
+          "titre": "Marais des Baux",
+          "page_id": 4249757,
+          "revision_id": 239315525,
+          "rang_tirage": 46
+        }
+      ],
+      "justification": [
+        {
+          "article": "Marais des Baux",
+          "phrase": "En 2008, on y a identifié 222 espèces d'oiseaux"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q19",
+      "question": "Qui a créé la compétition automobile en montée organisée par l'Automobile Club de Nice, dont l'arrivée se situait près de la frontière monégasque ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Paul Meyan",
+      "articles_reference": [
+        {
+          "titre": "Course de côte Nice - La Turbie",
+          "page_id": 7789646,
+          "revision_id": 233494137,
+          "rang_tirage": 48
+        }
+      ],
+      "justification": [
+        {
+          "article": "Course de côte Nice - La Turbie",
+          "phrase": "Elle est créée par Paul Meyan."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q20",
+      "question": "Dans l'enquête de Maigret située entre Antibes et Cannes et écrite en mai 1932, qui a tué William Brown ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Jaja",
+      "articles_reference": [
+        {
+          "titre": "Liberty Bar",
+          "page_id": 5226927,
+          "revision_id": 235336974,
+          "rang_tirage": 49
+        }
+      ],
+      "justification": [
+        {
+          "article": "Liberty Bar",
+          "phrase": "Jaja tente vainement de se suicider et avoue la vérité : c'est elle qui a tué Brown"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q21",
+      "question": "Qui a créé en 1929 le rallye automobile exclusivement féminin reliant la capitale à une station balnéaire du Var ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Le comte Edme de Rohan-Chabot",
+      "articles_reference": [
+        {
+          "titre": "Rallye Paris-Saint-Raphaël féminin",
+          "page_id": 7275738,
+          "revision_id": 235711581,
+          "rang_tirage": 61
+        }
+      ],
+      "justification": [
+        {
+          "article": "Rallye Paris-Saint-Raphaël féminin",
+          "phrase": "En 1929, le comte Edme de Rohan-Chabot, né en 1904, crée cette course"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q22",
+      "question": "Quels architectes arméniens ont construit entre 1932 et 1934 un immeuble Art déco du quartier niçois des Baumettes ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Garabed Hovnanian et Kevork Arsenian",
+      "articles_reference": [
+        {
+          "titre": "Gloria Mansions",
+          "page_id": 1143726,
+          "revision_id": 238765323,
+          "rang_tirage": 63
+        }
+      ],
+      "justification": [
+        {
+          "article": "Gloria Mansions",
+          "phrase": "Ce bâtiment de béton est construit entre 1932 et 1934 par un duo d’architectes arméniens Garabed Hovnanian et Kevork Arsenian formés aux États-Unis."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q23",
+      "question": "Quelle famille détient, à partir de 1420, le fief du château vauclusien qui domine la vallée de l'Èze ?",
+      "type": "fait_precis",
+      "reponse_attendue": "La famille d'Agoult",
+      "articles_reference": [
+        {
+          "titre": "Château de La Tour-d'Aigues",
+          "page_id": 7491057,
+          "revision_id": 238512060,
+          "rang_tirage": 68
+        }
+      ],
+      "justification": [
+        {
+          "article": "Château de La Tour-d'Aigues",
+          "phrase": "À partir de 1420, le fief passe à la puissante famille d'Agoult"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q24",
+      "question": "Quel bâtiment a été donné en 1949 à l'association marseillaise fondée en 1911, avant d'être cédé à la ville en 1962 ?",
+      "type": "fait_precis",
+      "reponse_attendue": "La Maison Diamantée",
+      "articles_reference": [
+        {
+          "titre": "Comité du Vieux-Marseille",
+          "page_id": 345254,
+          "revision_id": 219872278,
+          "rang_tirage": 72
+        }
+      ],
+      "justification": [
+        {
+          "article": "Comité du Vieux-Marseille",
+          "phrase": "En 1949, l'association «Art et Charité» fait don de la Maison Diamantée au Comité du Vieux-Marseille."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q25",
+      "question": "Quel socialiste a été reconduit pour un troisième mandat à la tête de la région à l'issue du scrutin des 14 et 21 mars 2010 ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Michel Vauzelle",
+      "articles_reference": [
+        {
+          "titre": "Élections régionales de 2010 en Provence-Alpes-Côte d'Azur",
+          "page_id": 4534003,
+          "revision_id": 240300724,
+          "rang_tirage": 43
+        }
+      ],
+      "justification": [
+        {
+          "article": "Élections régionales de 2010 en Provence-Alpes-Côte d'Azur",
+          "phrase": "La majorité de gauche conduite par le socialiste Michel Vauzelle est reconduite pour un troisième mandat."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q26",
+      "question": "Quel club politique fondé à Grasse au début de la Révolution était le rival du club des Amis de la Constitution ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Le club de La Figuière",
+      "articles_reference": [
+        {
+          "titre": "Jean François Ricord",
+          "page_id": 530043,
+          "revision_id": 235213658,
+          "rang_tirage": 50
+        }
+      ],
+      "justification": [
+        {
+          "article": "Jean François Ricord",
+          "phrase": "fonde le club de La Figuière, rival du club des Amis de la Constitution"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q27",
+      "question": "Dans quelle circonscription du Var une ancienne adjointe au maire de Fréjus a-t-elle été élue députée en 2022 ?",
+      "type": "fait_precis",
+      "reponse_attendue": "La cinquième circonscription du Var",
+      "articles_reference": [
+        {
+          "titre": "Julie Lechanteux",
+          "page_id": 12572408,
+          "revision_id": 236792499,
+          "rang_tirage": 58
+        }
+      ],
+      "justification": [
+        {
+          "article": "Julie Lechanteux",
+          "phrase": "En 2022, elle est élue députée dans la cinquième circonscription du Var."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q28",
+      "question": "Dans quelle académie un historien et archiviste marseillais, mort en 1972, a-t-il été élu en 1969 ?",
+      "type": "fait_precis",
+      "reponse_attendue": "L'Académie de Marseille (17e fauteuil)",
+      "articles_reference": [
+        {
+          "titre": "Édouard Baratier",
+          "page_id": 3004488,
+          "revision_id": 240330963,
+          "rang_tirage": 26
+        }
+      ],
+      "justification": [
+        {
+          "article": "Édouard Baratier",
+          "phrase": "Il est élu à l’Académie de Marseille en 1969 au 17e fauteuil"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q29",
+      "question": "Quel artiste a créé la série de douze vitraux inaugurée en 1993 dans le lieu de culte juif du centre-ville niçois ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Théo Tobiasse",
+      "articles_reference": [
+        {
+          "titre": "Synagogue de Nice",
+          "page_id": 3260693,
+          "revision_id": 212564772,
+          "rang_tirage": 142
+        }
+      ],
+      "justification": [
+        {
+          "article": "Synagogue de Nice",
+          "phrase": "Une série de douze vitraux sur le thème biblique Le Chant des prophètes créé par l'artiste Théo Tobiasse"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q30",
+      "question": "Quels objets offerts en 1712 par les carmes de Rome ont donné naissance à un pèlerinage annuel sur la colline de Toutes-Aures ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Des fragments d'os de saint Pancrace (reliques)",
+      "articles_reference": [
+        {
+          "titre": "Chapelle Saint-Pancrace de Manosque",
+          "page_id": 5700931,
+          "revision_id": 238552261,
+          "rang_tirage": 111
+        }
+      ],
+      "justification": [
+        {
+          "article": "Chapelle Saint-Pancrace de Manosque",
+          "phrase": "lorsqu'en 1712, les carmes de Rome offrirent aux Manosquins des fragments d'os du saint"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q31",
+      "question": "Qui a commencé en 1338 la construction du palais épiscopal d'Aix, élevé au XIVe siècle ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Arnaud de Barchesio",
+      "articles_reference": [
+        {
+          "titre": "Palais archiépiscopal d'Aix-en-Provence",
+          "page_id": 12123893,
+          "revision_id": 236942629,
+          "rang_tirage": 117
+        }
+      ],
+      "justification": [
+        {
+          "article": "Palais archiépiscopal d'Aix-en-Provence",
+          "phrase": "Commencé en 1338 par Arnaud de Barchesio"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q32",
+      "question": "Sur quelle superficie s'étend la région naturelle des Alpes-de-Haute-Provence située entre la Durance, l'Asse et les gorges du Verdon ?",
+      "type": "fait_precis",
+      "reponse_attendue": "800 km2",
+      "articles_reference": [
+        {
+          "titre": "Plateau de Valensole",
+          "page_id": 1240113,
+          "revision_id": 236809272,
+          "rang_tirage": 136
+        }
+      ],
+      "justification": [
+        {
+          "article": "Plateau de Valensole",
+          "phrase": "Son altitude moyenne est de 500 m et il s'étend sur 800 km2."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q33",
+      "question": "Quel antipape a occupé entre 1381 et 1394 la livrée cardinalice dont l'emplacement abrite aujourd'hui la préfecture du Vaucluse ?",
+      "type": "fait_precis",
+      "reponse_attendue": "Pierre de Luna (Benoît XIII)",
+      "articles_reference": [
+        {
+          "titre": "Hôtel Forbin de Sainte-Croix",
+          "page_id": 12281887,
+          "revision_id": 234595553,
+          "rang_tirage": 127
+        }
+      ],
+      "justification": [
+        {
+          "article": "Hôtel Forbin de Sainte-Croix",
+          "phrase": "Elle a été occupée entre 1381 et 1394 par Pierre de Luna, le pape Benoît XIII"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q34",
+      "question": "Quel nom portait en premier la voie percée au XIXe siècle entre la place de l'Horloge et le cours Jean Jaurès, à Avignon, et sur quelle longueur s'étend-elle ?",
+      "type": "plusieurs_passages",
+      "reponse_attendue": "Cours Bonaparte ; près de 390 mètres",
+      "articles_reference": [
+        {
+          "titre": "Rue de la République (Avignon)",
+          "page_id": 4179594,
+          "revision_id": 240720827,
+          "rang_tirage": 5
+        }
+      ],
+      "justification": [
+        {
+          "article": "Rue de la République (Avignon)",
+          "phrase": "Longue de près de 390 mètres"
+        },
+        {
+          "article": "Rue de la République (Avignon)",
+          "phrase": "La rue s'appelait initialement cours Bonaparte"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q35",
+      "question": "Où est situé le siège de l'intercommunalité de 41 communes née en 2017 de la fusion des communautés du Moyen Verdon, du Haut-Verdon Val d'Allos, du Pays d'Entrevaux, du Teillon et de Terres de Lumière ?",
+      "type": "plusieurs_passages",
+      "reponse_attendue": "Saint-André-les-Alpes",
+      "articles_reference": [
+        {
+          "titre": "Communauté de communes Alpes Provence Verdon - Sources de Lumière",
+          "page_id": 10473356,
+          "revision_id": 236229337,
+          "rang_tirage": 8
+        }
+      ],
+      "justification": [
+        {
+          "article": "Communauté de communes Alpes Provence Verdon - Sources de Lumière",
+          "phrase": "est formée par fusion de la communauté de communes du Moyen Verdon"
+        },
+        {
+          "article": "Communauté de communes Alpes Provence Verdon - Sources de Lumière",
+          "phrase": "Le siège de la communauté de communes est situé à Saint-André-les-Alpes."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q36",
+      "question": "Quel préhistorien, auteur de l'introduction du terme « biface », a été maire d'une commune du Vaucluse pendant quatre mandats, et de quelle commune ?",
+      "type": "plusieurs_passages",
+      "reponse_attendue": "André Vayson de Pradenne, maire de Murs",
+      "articles_reference": [
+        {
+          "titre": "André Vayson de Pradenne",
+          "page_id": 781837,
+          "revision_id": 223962447,
+          "rang_tirage": 7
+        }
+      ],
+      "justification": [
+        {
+          "article": "André Vayson de Pradenne",
+          "phrase": "Il introduit notamment le terme « biface »"
+        },
+        {
+          "article": "André Vayson de Pradenne",
+          "phrase": "en devenant conseiller municipal puis maire de Murs pendant quatre mandats"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q37",
+      "question": "Quelle association gère la réserve naturelle nationale classée en 2011 sur la commune d'Arles, et en quelle année le Conservatoire du littoral y a-t-il fait sa première acquisition ?",
+      "type": "plusieurs_passages",
+      "reponse_attendue": "L'association des Amis des marais du Vigueirat ; 1982",
+      "articles_reference": [
+        {
+          "titre": "Réserve naturelle nationale des marais du Vigueirat",
+          "page_id": 6463216,
+          "revision_id": 237727971,
+          "rang_tirage": 13
+        }
+      ],
+      "justification": [
+        {
+          "article": "Réserve naturelle nationale des marais du Vigueirat",
+          "phrase": "leur gestion a été confiée à l'association des Amis des marais du Vigueirat"
+        },
+        {
+          "article": "Réserve naturelle nationale des marais du Vigueirat",
+          "phrase": "La première acquisition par le Conservatoire du littoral date de 1982"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q38",
+      "question": "Comment les paysans provençaux appelaient-ils en provençal le cercle villageois masculin du XIXe siècle, et quelles occupations y avait-on le soir ?",
+      "type": "plusieurs_passages",
+      "reponse_attendue": "Chambreto (chambrée) ; boire du vin, jouer aux cartes ou aux dés, discuter travail ou politique",
+      "articles_reference": [
+        {
+          "titre": "Chambrée",
+          "page_id": 7500393,
+          "revision_id": 234578877,
+          "rang_tirage": 39
+        }
+      ],
+      "justification": [
+        {
+          "article": "Chambrée",
+          "phrase": "Chambreto, mot provençal en norme mistralienne, est le terme dont se servent les paysans."
+        },
+        {
+          "article": "Chambrée",
+          "phrase": "pour boire du vin, jouer aux cartes ou aux dés, discuter travail ou politique"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q39",
+      "question": "Qui a lancé en 1902 la fête nautique de la rade voisine de Nice, et quelles fleurs sont surtout utilisées pour décorer les bateaux ?",
+      "type": "plusieurs_passages",
+      "reponse_attendue": "René Vauquelin ; des mimosas et des œillets",
+      "articles_reference": [
+        {
+          "titre": "Combat naval fleuri de Villefranche-sur-Mer",
+          "page_id": 7024978,
+          "revision_id": 237257208,
+          "rang_tirage": 45
+        }
+      ],
+      "justification": [
+        {
+          "article": "Combat naval fleuri de Villefranche-sur-Mer",
+          "phrase": "René Vauquelin, lance le combat naval fleuri"
+        },
+        {
+          "article": "Combat naval fleuri de Villefranche-sur-Mer",
+          "phrase": "essentiellement des mimosas et des œillets"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q40",
+      "question": "Qui a rebâti au milieu du XIXe siècle l'hôtellerie des pèlerins d'un sanctuaire du Var, et combien de places compte-t-elle aujourd'hui ?",
+      "type": "plusieurs_passages",
+      "reponse_attendue": "Le père Henri Lacordaire ; 180 places",
+      "articles_reference": [
+        {
+          "titre": "Hostellerie de la Sainte-Baume",
+          "page_id": 14477320,
+          "revision_id": 239387176,
+          "rang_tirage": 47
+        }
+      ],
+      "justification": [
+        {
+          "article": "Hostellerie de la Sainte-Baume",
+          "phrase": "rebâtie au milieu du XIXe siècle par le père Henri Lacordaire, dans la plaine, au pied de la grotte"
+        },
+        {
+          "article": "Hostellerie de la Sainte-Baume",
+          "phrase": "a aujourd'hui une capacité de 180 places"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q41",
+      "question": "Sur combien d'hectares s'étend le cimetière avignonnais ouvert en 1820 et quel auteur de La Planète des singes y est enterré ?",
+      "type": "plusieurs_passages",
+      "reponse_attendue": "14 hectares ; Pierre Boulle",
+      "articles_reference": [
+        {
+          "titre": "Cimetière Saint-Véran",
+          "page_id": 1702785,
+          "revision_id": 238223455,
+          "rang_tirage": 55
+        }
+      ],
+      "justification": [
+        {
+          "article": "Cimetière Saint-Véran",
+          "phrase": "Ouvert en 1820, le cimetière Saint-Véran qui s'étend sur 14 hectares comprend quelque 12 000 tombes."
+        },
+        {
+          "article": "Cimetière Saint-Véran",
+          "phrase": "Pierre Boulle (1912-1994), auteur du Pont de la rivière Kwaï et de La Planète des singes."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q42",
+      "question": "Qui a inventé le santon d'argile crue moulé en série, et combien de références comptent les ateliers de santons fondés à Marseille en 1935 ?",
+      "type": "plusieurs_passages",
+      "reponse_attendue": "Jean-Louis Lagnel ; plus de 1000 références",
+      "articles_reference": [
+        {
+          "titre": "Crèche provençale",
+          "page_id": 5933667,
+          "revision_id": 230724800,
+          "rang_tirage": 44
+        },
+        {
+          "titre": "Ateliers Marcel Carbonel",
+          "page_id": 16394613,
+          "revision_id": 231166929,
+          "rang_tirage": 52
+        }
+      ],
+      "justification": [
+        {
+          "article": "Crèche provençale",
+          "phrase": "l’invention par Jean-Louis Lagnel (1764-1822) du santon d’argile crue, moulé en série"
+        },
+        {
+          "article": "Ateliers Marcel Carbonel",
+          "phrase": "Les ateliers comptent plus de 1000 références"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q43",
+      "question": "En quelle année une fondation avignonnaise a-t-elle été constituée par Napoléon Ier, et dans quelle autre ville du Vaucluse possède-t-elle un musée archéologique installé dans un hôtel-Dieu ?",
+      "type": "plusieurs_passages",
+      "reponse_attendue": "1811 ; Cavaillon",
+      "articles_reference": [
+        {
+          "titre": "Fondation Calvet",
+          "page_id": 3821859,
+          "revision_id": 237082471,
+          "rang_tirage": 15
+        }
+      ],
+      "justification": [
+        {
+          "article": "Fondation Calvet",
+          "phrase": "Constituée comme fondation par Napoléon Ier en 1811"
+        },
+        {
+          "article": "Fondation Calvet",
+          "phrase": "Un musée archéologique installé dans l’hôtel-Dieu"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q44",
+      "question": "Quel cinéaste a tourné en 1959 des séquences de son film dans d'anciennes carrières de calcaire proches des Baux-de-Provence, et quelle société en assure la gestion depuis 2011 ?",
+      "type": "plusieurs_passages",
+      "reponse_attendue": "Jean Cocteau ; Culturespaces",
+      "articles_reference": [
+        {
+          "titre": "Carrières de Lumières",
+          "page_id": 8261248,
+          "revision_id": 237453970,
+          "rang_tirage": 100
+        }
+      ],
+      "justification": [
+        {
+          "article": "Carrières de Lumières",
+          "phrase": "décide d’y tourner des séquences de son film Le Testament d'Orphée"
+        },
+        {
+          "article": "Carrières de Lumières",
+          "phrase": "En 2011, la ville des Baux-de-Provence confie la gestion des Carrières à Culturespaces"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q45",
+      "question": "Du marché de Bollène et de celui de Valréas, lequel a été institué le plus tôt, et en quelle année chacun a-t-il été créé (pour le premier marché de chaque commune) ?",
+      "type": "distinction_voisins",
+      "reponse_attendue": "Bollène (1481) avant Valréas (1553)",
+      "articles_reference": [
+        {
+          "titre": "Marché de Bollène",
+          "page_id": 6388789,
+          "revision_id": 237015851,
+          "rang_tirage": 29
+        },
+        {
+          "titre": "Marché de Valréas",
+          "page_id": 7053404,
+          "revision_id": 240007668,
+          "rang_tirage": 27
+        }
+      ],
+      "justification": [
+        {
+          "article": "Marché de Bollène",
+          "phrase": "Il a été institué par ordonnance en 1481 par Giuliano della Rovere"
+        },
+        {
+          "article": "Marché de Valréas",
+          "phrase": "celui du mercredi avait été fondé sur privilèges de Théodore-Jean de Clermont-Tallard, vice-légat d'Avignon, en 1553"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q46",
+      "question": "Après le redécoupage cantonal de 2014, combien de communes comptent respectivement le canton de Riez et celui de Sisteron ?",
+      "type": "distinction_voisins",
+      "reponse_attendue": "26 communes pour Riez, 15 pour Sisteron",
+      "articles_reference": [
+        {
+          "titre": "Canton de Riez",
+          "page_id": 710234,
+          "revision_id": 240400811,
+          "rang_tirage": 31
+        },
+        {
+          "titre": "Canton de Sisteron",
+          "page_id": 710206,
+          "revision_id": 239855422,
+          "rang_tirage": 64
+        }
+      ],
+      "justification": [
+        {
+          "article": "Canton de Riez",
+          "phrase": "Il passe de 9 à 26 communes."
+        },
+        {
+          "article": "Canton de Sisteron",
+          "phrase": "Il passe de 5 à 15 communes."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q47",
+      "question": "Laquelle de ces deux rues d'Avignon, celle qui débute place du Portail Matheron ou celle qui part de la place de l'Horloge, a été percée entre 1856 et 1867 ?",
+      "type": "distinction_voisins",
+      "reponse_attendue": "Celle qui part de la place de l'Horloge (rue de la République)",
+      "articles_reference": [
+        {
+          "titre": "Rue Carreterie",
+          "page_id": 4191166,
+          "revision_id": 237015822,
+          "rang_tirage": 28
+        },
+        {
+          "titre": "Rue de la République (Avignon)",
+          "page_id": 4179594,
+          "revision_id": 240720827,
+          "rang_tirage": 5
+        }
+      ],
+      "justification": [
+        {
+          "article": "Rue Carreterie",
+          "phrase": "Elle débute place du Portail Matheron et se termine porte Saint-Lazare"
+        },
+        {
+          "article": "Rue de la République (Avignon)",
+          "phrase": "La réalisation de cette nouvelle artère se fit en trois phases successives entre 1856 et 1867."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q48",
+      "question": "Quel peintre a réalisé le retable de l'Annonciation de l'église de Lieuche, et quel artiste aixois a peint les scènes de la vie de saint Martin dans l'église de Saint-Martin-de-Brômes ?",
+      "type": "distinction_voisins",
+      "reponse_attendue": "Louis Bréa pour Lieuche ; Esprit Michel Gibelin pour Saint-Martin-de-Brômes",
+      "articles_reference": [
+        {
+          "titre": "Église de la Nativité-de-Notre-Dame de Lieuche",
+          "page_id": 7126749,
+          "revision_id": 232071627,
+          "rang_tirage": 42
+        },
+        {
+          "titre": "Église Saint-Martin de Saint-Martin-de-Brômes",
+          "page_id": 5963501,
+          "revision_id": 234386534,
+          "rang_tirage": 32
+        }
+      ],
+      "justification": [
+        {
+          "article": "Église de la Nativité-de-Notre-Dame de Lieuche",
+          "phrase": "L'église doit sa notoriété au retable de l'Annonciation peint par Louis Bréa"
+        },
+        {
+          "article": "Église Saint-Martin de Saint-Martin-de-Brômes",
+          "phrase": "cet artiste aixois, élève de Paul Cézanne relate les scènes majeures de la vie de saint Martin"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q49",
+      "question": "Parmi les communautés de communes Asse Bléone Verdon et Alpes Provence Verdon, laquelle a été créée la première, et à quelle date ?",
+      "type": "distinction_voisins",
+      "reponse_attendue": "Asse Bléone Verdon, le 1er janvier 2013 (l'autre date du 1er janvier 2017)",
+      "articles_reference": [
+        {
+          "titre": "Communauté de communes Asse Bléone Verdon",
+          "page_id": 6607203,
+          "revision_id": 234676957,
+          "rang_tirage": 71
+        },
+        {
+          "titre": "Communauté de communes Alpes Provence Verdon - Sources de Lumière",
+          "page_id": 10473356,
+          "revision_id": 236229337,
+          "rang_tirage": 8
+        }
+      ],
+      "justification": [
+        {
+          "article": "Communauté de communes Asse Bléone Verdon",
+          "phrase": "La communauté de communes Asse Bléone Verdon est créée le 1er janvier 2013."
+        },
+        {
+          "article": "Communauté de communes Alpes Provence Verdon - Sources de Lumière",
+          "phrase": "a été créée au 1er janvier 2017 par arrêté préfectoral du 24 novembre 2016"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q50",
+      "question": "Entre un oppidum salyen du massif de l'Étoile et une enceinte antique d'Antibes, lequel a été détruit par les Romains en 124 av. J.-C. et lequel est inscrit aux monuments historiques depuis 1939 ?",
+      "type": "distinction_voisins",
+      "reponse_attendue": "L'oppidum a été détruit en 124 av. J.-C. ; l'enceinte d'Antibes est inscrite depuis le 16 février 1939",
+      "articles_reference": [
+        {
+          "titre": "Oppidum du Baou-Roux",
+          "page_id": 14986643,
+          "revision_id": 213567771,
+          "rang_tirage": 36
+        },
+        {
+          "titre": "Enceinte gréco-romaine d'Antibes",
+          "page_id": 7119166,
+          "revision_id": 236067183,
+          "rang_tirage": 18
+        }
+      ],
+      "justification": [
+        {
+          "article": "Oppidum du Baou-Roux",
+          "phrase": "il a été détruit en 124 av. J.-C. par les Romains"
+        },
+        {
+          "article": "Enceinte gréco-romaine d'Antibes",
+          "phrase": "Ce monument fait l’objet d’une inscription au titre des monuments historiques depuis le 16 février 1939."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q51",
+      "question": "Lequel des deux établissements niçois, le centre hospitalier universitaire ou l'observatoire du mont Gros, doit sa construction à un banquier philanthrope ?",
+      "type": "distinction_voisins",
+      "reponse_attendue": "L'observatoire (Raphaël-Louis Bischoffsheim)",
+      "articles_reference": [
+        {
+          "titre": "Observatoire de Nice",
+          "page_id": 99293,
+          "revision_id": 233190224,
+          "rang_tirage": 75
+        },
+        {
+          "titre": "Centre hospitalier universitaire de Nice",
+          "page_id": 5241757,
+          "revision_id": 234573145,
+          "rang_tirage": 41
+        }
+      ],
+      "justification": [
+        {
+          "article": "Observatoire de Nice",
+          "phrase": "Le coût de sa construction fut entièrement pris en charge par le banquier et philanthrope Raphaël-Louis Bischoffsheim."
+        },
+        {
+          "article": "Centre hospitalier universitaire de Nice",
+          "phrase": "C'est avec la création de la faculté de médecine de Nice, en 1973, que le centre hospitalier de Nice est devenu universitaire."
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q52",
+      "question": "Parmi la manifestation nautique de Villefranche-sur-Mer et la course automobile en côte entre Nice et La Turbie, laquelle a lieu chaque année et laquelle a disparu après la Seconde Guerre mondiale ?",
+      "type": "distinction_voisins",
+      "reponse_attendue": "La manifestation nautique a lieu chaque année ; la course automobile en côte a disparu",
+      "articles_reference": [
+        {
+          "titre": "Combat naval fleuri de Villefranche-sur-Mer",
+          "page_id": 7024978,
+          "revision_id": 237257208,
+          "rang_tirage": 45
+        },
+        {
+          "titre": "Course de côte Nice - La Turbie",
+          "page_id": 7789646,
+          "revision_id": 233494137,
+          "rang_tirage": 48
+        }
+      ],
+      "justification": [
+        {
+          "article": "Combat naval fleuri de Villefranche-sur-Mer",
+          "phrase": "est une manifestation nautique qui se déroule chaque année un lundi de février depuis 1902"
+        },
+        {
+          "article": "Course de côte Nice - La Turbie",
+          "phrase": "La Seconde Guerre mondiale a définitivement raison de l'épreuve"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q53",
+      "question": "Entre le canal qui alimente en eau potable les pays grassois et cannois et celui qui dessert 110 communes des Bouches-du-Rhône et du Var avec l'eau du Verdon, lequel est le plus long ?",
+      "type": "distinction_voisins",
+      "reponse_attendue": "Le second, d'une longueur de 216 km (l'autre mesure 47 km)",
+      "articles_reference": [
+        {
+          "titre": "Canal de la Siagne",
+          "page_id": 725696,
+          "revision_id": 238717356,
+          "rang_tirage": 123
+        },
+        {
+          "titre": "Canal de Provence",
+          "page_id": 1787630,
+          "revision_id": 240201749,
+          "rang_tirage": 126
+        }
+      ],
+      "justification": [
+        {
+          "article": "Canal de la Siagne",
+          "phrase": "Le canal de la Siagne est une voie d'eau de 47 km de longueur"
+        },
+        {
+          "article": "Canal de Provence",
+          "phrase": "D'une longueur de 216 km dont 146 en souterrain"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q54",
+      "question": "Quel département comptait le plus d'habitants en 2023, entre celui dont l'arrondissement de Toulon concentre 53 % de la population et celui dont l'arrondissement de Grasse en recense 52 % ?",
+      "type": "distinction_voisins",
+      "reponse_attendue": "Celui dont l'arrondissement de Grasse concentre 52 % (1 128 418 habitants contre 1 119 307)",
+      "articles_reference": [
+        {
+          "titre": "Démographie du Var",
+          "page_id": 1858005,
+          "revision_id": 240866306,
+          "rang_tirage": 57
+        },
+        {
+          "titre": "Démographie des Alpes-Maritimes",
+          "page_id": 750106,
+          "revision_id": 232088158,
+          "rang_tirage": 115
+        }
+      ],
+      "justification": [
+        {
+          "article": "Démographie du Var",
+          "phrase": "Avec ses 1 119 307 habitants en 2023, le département français du Var"
+        },
+        {
+          "article": "Démographie des Alpes-Maritimes",
+          "phrase": "Avec ses 1 128 418 habitants en 2023, le département français des Alpes-Maritimes"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q55",
+      "question": "Entre deux localités balnéaires de la commune du Lavandou, Cavalière et sa voisine orientale Pramousquier, laquelle est partagée avec le Rayol-Canadel ?",
+      "type": "distinction_voisins",
+      "reponse_attendue": "Pramousquier",
+      "articles_reference": [
+        {
+          "titre": "Pramousquier",
+          "page_id": 7443755,
+          "revision_id": 228838274,
+          "rang_tirage": 82
+        },
+        {
+          "titre": "Cavalière (Var)",
+          "page_id": 16850221,
+          "revision_id": 240879666,
+          "rang_tirage": 16
+        }
+      ],
+      "justification": [
+        {
+          "article": "Pramousquier",
+          "phrase": "Pramousquier est une localité de la commune du Lavandou ; elle est partagée avec la commune voisine du Rayol-Canadel."
+        },
+        {
+          "article": "Cavalière (Var)",
+          "phrase": "par le hameau de Pramousquier qui déborde sur le territoire de cette dernière"
+        }
+      ],
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q56",
+      "question": "Quel est le prix d'un billet d'entrée au palais des papes d'Avignon ?",
+      "type": "sans_reponse",
+      "reponse_attendue": "Aucune : la réponse ne figure pas dans le Corpus, l'assistant doit le déclarer.",
+      "articles_reference": [],
+      "justification": [],
+      "verification_absence": "Motifs 'billet' proche de 'palais des papes' (0), 'tarif d'entrée' (0), 'prix d'entrée' (0), 'prix d'un billet' (0). L'article du palais mentionne seulement un site 'payant' sans tarif.",
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q57",
+      "question": "Quelle est la profondeur maximale du lac de Serre-Ponçon ?",
+      "type": "sans_reponse",
+      "reponse_attendue": "Aucune : la réponse ne figure pas dans le Corpus, l'assistant doit le déclarer.",
+      "articles_reference": [],
+      "justification": [],
+      "verification_absence": "Motifs 'profondeur' proche de 'Serre-Ponçon' (0 occurrence dans les deux ordres) ; aucun article intitulé Lac de Serre-Ponçon dans le Corpus.",
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q58",
+      "question": "Combien de places compte le stade Vélodrome de Marseille ?",
+      "type": "sans_reponse",
+      "reponse_attendue": "Aucune : la réponse ne figure pas dans le Corpus, l'assistant doit le déclarer.",
+      "articles_reference": [],
+      "justification": [],
+      "verification_absence": "Motifs 'places', 'capacité' ou 'spectateurs' à moins de 120 caractères de 'vélodrome' (0 occurrence dans les deux ordres) ; le stade est cité dans 4 articles, sans capacité.",
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q59",
+      "question": "Combien de chambres compte l'hôtel Negresco, sur la promenade des Anglais à Nice ?",
+      "type": "sans_reponse",
+      "reponse_attendue": "Aucune : la réponse ne figure pas dans le Corpus, l'assistant doit le déclarer.",
+      "articles_reference": [],
+      "justification": [],
+      "verification_absence": "Motif 'chambres' à moins de 200 caractères de 'negresco' (0 occurrence dans les deux ordres) ; l'hôtel est cité dans 3 articles, sans nombre de chambres.",
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    },
+    {
+      "id": "Q60",
+      "question": "Quel a été le coût de construction du MuCEM à Marseille ?",
+      "type": "sans_reponse",
+      "reponse_attendue": "Aucune : la réponse ne figure pas dans le Corpus, l'assistant doit le déclarer.",
+      "articles_reference": [],
+      "justification": [],
+      "verification_absence": "Motifs 'coût' ou 'millions d'euros' à moins de 200 caractères de 'mucem' (0 occurrence dans les deux ordres) ; le musée est cité dans 9 articles, sans coût.",
+      "provenance": "rédigée par Claude",
+      "date": "2026-10-31",
+      "validee_par_auteur": false
+    }
+  ]
+}

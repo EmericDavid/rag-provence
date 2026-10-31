@@ -44,7 +44,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q02",
@@ -67,7 +67,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q03",
@@ -90,7 +90,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q04",
@@ -113,7 +113,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q05",
@@ -136,7 +136,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q06",
@@ -159,7 +159,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q07",
@@ -182,7 +182,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q08",
@@ -205,7 +205,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q09",
@@ -228,7 +228,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q10",
@@ -251,7 +251,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q11",
@@ -274,7 +274,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q12",
@@ -297,7 +297,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q13",
@@ -320,7 +320,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q14",
@@ -343,7 +343,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q15",
@@ -366,7 +366,8 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true,
+      "note_auteur": "L'auteur a trouvé 1923 ailleurs ; l'article de référence dit « depuis le début du XXe siècle », la réponse attendue suit le texte du Corpus."
     },
     {
       "id": "Q16",
@@ -389,7 +390,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q17",
@@ -412,7 +413,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q18",
@@ -435,7 +436,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q19",
@@ -458,7 +459,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q20",
@@ -481,7 +482,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q21",
@@ -504,7 +505,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q22",
@@ -527,7 +528,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q23",
@@ -550,7 +551,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q24",
@@ -573,7 +574,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q25",
@@ -596,7 +597,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q26",
@@ -619,7 +620,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q27",
@@ -642,7 +643,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q28",
@@ -665,7 +666,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q29",
@@ -688,7 +689,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q30",
@@ -711,7 +712,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q31",
@@ -734,7 +735,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q32",
@@ -757,7 +758,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q33",
@@ -780,7 +781,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q34",
@@ -807,7 +808,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q35",
@@ -834,7 +835,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q36",
@@ -861,7 +862,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q37",
@@ -888,7 +889,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q38",
@@ -915,7 +916,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q39",
@@ -942,7 +943,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q40",
@@ -969,7 +970,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q41",
@@ -996,7 +997,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q42",
@@ -1029,7 +1030,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q43",
@@ -1056,11 +1057,11 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q44",
-      "question": "Quel cinéaste a tourné en 1959 des séquences de son film dans d'anciennes carrières de calcaire proches des Baux-de-Provence, et quelle société en assure la gestion depuis 2011 ?",
+      "question": "Quel cinéaste a tourné en 1959 des séquences de son film dans d'anciennes carrières de calcaire proches des Baux-de-Provence, et à quelle société la commune en avait-elle confié la gestion en 2011 ?",
       "type": "plusieurs_passages",
       "reponse_attendue": "Jean Cocteau ; Culturespaces",
       "articles_reference": [
@@ -1083,7 +1084,8 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true,
+      "note_auteur": "Reformulée au passé (la gestion a pu changer depuis) ; la réponse reste celle du texte de la Révision de référence."
     },
     {
       "id": "Q45",
@@ -1116,7 +1118,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q46",
@@ -1149,7 +1151,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q47",
@@ -1182,7 +1184,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q48",
@@ -1215,7 +1217,8 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true,
+      "note_auteur": "Le texte de l'article attribue ces scènes à « Esprit Michel Gibelin ». Des doutes existent sur l'identité de l'artiste ; la réponse attendue suit le texte du Corpus."
     },
     {
       "id": "Q49",
@@ -1248,7 +1251,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q50",
@@ -1281,7 +1284,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q51",
@@ -1314,7 +1317,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q52",
@@ -1347,7 +1350,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q53",
@@ -1380,7 +1383,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q54",
@@ -1413,7 +1416,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q55",
@@ -1446,7 +1449,7 @@
       ],
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q56",
@@ -1458,7 +1461,7 @@
       "verification_absence": "Motifs 'billet' proche de 'palais des papes' (0), 'tarif d'entrée' (0), 'prix d'entrée' (0), 'prix d'un billet' (0). L'article du palais mentionne seulement un site 'payant' sans tarif.",
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q57",
@@ -1470,7 +1473,7 @@
       "verification_absence": "Motifs 'profondeur' proche de 'Serre-Ponçon' (0 occurrence dans les deux ordres) ; aucun article intitulé Lac de Serre-Ponçon dans le Corpus.",
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q58",
@@ -1482,7 +1485,7 @@
       "verification_absence": "Motifs 'places', 'capacité' ou 'spectateurs' à moins de 120 caractères de 'vélodrome' (0 occurrence dans les deux ordres) ; le stade est cité dans 4 articles, sans capacité.",
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q59",
@@ -1494,7 +1497,7 @@
       "verification_absence": "Motif 'chambres' à moins de 200 caractères de 'negresco' (0 occurrence dans les deux ordres) ; l'hôtel est cité dans 3 articles, sans nombre de chambres.",
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     },
     {
       "id": "Q60",
@@ -1506,7 +1509,7 @@
       "verification_absence": "Motifs 'coût' ou 'millions d'euros' à moins de 200 caractères de 'mucem' (0 occurrence dans les deux ordres) ; le musée est cité dans 9 articles, sans coût.",
       "provenance": "rédigée par Claude",
       "date": "2026-10-31",
-      "validee_par_auteur": false
+      "validee_par_auteur": true
     }
   ]
 }

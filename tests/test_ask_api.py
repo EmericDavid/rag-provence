@@ -41,7 +41,11 @@ class Harness:
 
 def make_harness(reply: str = "Réponse de test [1].", **overrides: Any) -> Harness:
     # Tous les passages de la fixture restent candidats et gardés, sauf demande contraire.
-    values: dict[str, Any] = {"retrieval_candidates": 100, "reranking_keep": 100}
+    values: dict[str, Any] = {
+        "retrieval_candidates": 100,
+        "reranking_keep": 100,
+        "reranking_enabled": False,
+    }
     values.update(overrides)
     settings = replace(Settings(), **values)
     embedder = LexicalEmbedder()
@@ -291,7 +295,7 @@ def test_sans_seuil_configure_aucun_refus_par_seuil_n_est_applique() -> None:
 
 def test_un_index_vide_produit_le_refus_sans_generation() -> None:
     generator = ScriptedGenerator()
-    rag = Rag(LexicalEmbedder(), generator, Settings())
+    rag = Rag(LexicalEmbedder(), generator, replace(Settings(), reranking_enabled=False))
     client = TestClient(create_app(rag))
 
     response = client.post("/ask", json={"question": QUESTION_FONDATION})

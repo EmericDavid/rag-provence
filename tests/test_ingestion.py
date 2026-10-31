@@ -73,6 +73,7 @@ def make_rag(
         embedding_model=embedding_model,
         retrieval_candidates=100,
         reranking_keep=100,
+        reranking_enabled=False,
         **overrides,
     )
     return Rag(

@@ -25,7 +25,7 @@ def make_rag() -> Rag:
     return Rag(
         embedder=LexicalEmbedder(),
         generator=ScriptedGenerator(),
-        settings=replace(Settings(), embedding_model="modele-a"),
+        settings=replace(Settings(), embedding_model="modele-a", reranking_enabled=False),
         qdrant_client=create_memory_client(),
     )
 

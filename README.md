@@ -65,6 +65,14 @@ Changer le modèle d'embeddings (`RAG_EMBEDDING_MODEL`) impose de réindexer : l
 
 **VRAM observée** (RTX 4070 SUPER, 12 Go, le 2026-10-31, `nvidia-smi` et `ollama ps`, prompts de RAG de 5 Passages, soit environ 1 700 jetons, avec un contexte de 8192) : `ministral-3:8b` occupe environ 6,9 Gio et `qwen3-embedding:0.6b` environ 1,3 Gio. Avec les deux modèles chargés, 10 692 MiB sont utilisés sur 12 282 MiB (le bureau Windows en prenait 2 256 MiB). C'est une observation sur cette machine, pas un résultat d'évaluation.
 
+### Reranking
+
+La recherche vectorielle récupère `RAG_RETRIEVAL_CANDIDATES` candidats (20 par défaut) ; un cross-encodeur (`BAAI/bge-reranker-v2-m3`, `RAG_RERANKER_MODEL`) les réordonne, et seuls les `RAG_RERANKING_KEEP` premiers (5 par défaut) sont fournis au générateur, dans cet ordre : la numérotation des Sources citées le suit. `RAG_RERANKING_ENABLED=false` désactive le reranking (les premiers candidats de la recherche sont gardés, dans l'ordre de la recherche), sans autre changement, pour mesurer avant et après.
+
+Le reranker tourne dans le processus Python, sur le processeur par défaut (`RAG_RERANKER_DEVICE=cpu`, `cuda` possible avec un PyTorch qui l'inclut). Sous Windows, `uv sync` installe le PyTorch CPU de PyPI (environ 120 Mo à télécharger pour `torch`, sans paquet CUDA). Le modèle (environ 2,3 Go) est téléchargé depuis Hugging Face au premier usage ; `uv run hf download BAAI/bge-reranker-v2-m3` le récupère à l'avance, et `verifier` dit s'il est dans le cache. Il est chargé à la construction du pipeline : la commande `demander` le recharge à chaque appel, `servir` une seule fois.
+
+**Vitesse observée** (processeur Intel Core i7-14700KF, 20 coeurs physiques, PyTorch CPU à 20 threads, le 2026-10-31) : environ 8 s pour réordonner 20 candidats d'environ 1 500 caractères, après un chargement d'environ 18 s. C'est une observation sur cette machine, pas un résultat d'évaluation.
+
 Les réglages (modèles, tailles de passages, etc.) ont des valeurs par défaut et se remplacent par des variables d'environnement préfixées par `RAG_` (par exemple `RAG_EMBEDDING_MODEL`). Voir `src/rag_provence/config.py`.
 
 ## Licences et attribution

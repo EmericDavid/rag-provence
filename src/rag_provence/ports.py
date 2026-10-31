@@ -5,6 +5,7 @@ implémentent ces protocoles ; le pipeline ne connaît rien d'autre d'eux.
 """
 
 from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
 from typing import Protocol
 
 from rag_provence.passages import Passage
@@ -34,5 +35,26 @@ class Generator(Protocol):
 
         Les fragments mis bout à bout forment la réponse complète. Une dépendance
         indisponible lève `DependencyError`, avant ou pendant le flux.
+        """
+        ...
+
+
+@dataclass(frozen=True)
+class RankedPassage:
+    """Passage candidat avec le score que lui donne le reranker (plus haut : plus pertinent)."""
+
+    passage: Passage
+    score: float
+
+
+class Reranker(Protocol):
+    def rerank(
+        self, question: str, passages: Sequence[Passage]
+    ) -> list[RankedPassage]:
+        """Réordonne les candidats selon leur pertinence pour la question.
+
+        Renvoie tous les candidats, du plus pertinent au moins pertinent, chacun avec
+        son score. Le choix du modèle (cross-encodeur, variante Qwen3) reste caché
+        derrière cette interface : le pipeline n'en connaît pas d'autre.
         """
         ...

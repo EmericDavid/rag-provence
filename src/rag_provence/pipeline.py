@@ -7,10 +7,10 @@ from dataclasses import dataclass, field
 from qdrant_client import QdrantClient
 
 from rag_provence.articles import Article
-from rag_provence.config import Settings
+from rag_provence.config import ENV_PREFIX, Settings
 from rag_provence.ingestion import IngestionReport, ProgressCallback, ingest_articles
 from rag_provence.passages import Passage
-from rag_provence.ports import Embedder, Generator
+from rag_provence.ports import Embedder, Generator, Reranker
 from rag_provence.sources import CitedSource, cite_sources
 from rag_provence.store import PassageStore, create_memory_client
 
@@ -56,7 +56,14 @@ class Rag:
         settings: Settings,
         qdrant_client: QdrantClient | None = None,
         clock: Callable[[], float] = time.perf_counter,
+        reranker: Reranker | None = None,
     ) -> None:
+        if reranker is None and settings.reranking_enabled:
+            raise ValueError(
+                "le reranking est activé mais aucun reranker n'est fourni : "
+                f"fournissez-en un ou désactivez-le ({ENV_PREFIX}RERANKING_ENABLED=false)"
+            )
+        self._reranker = reranker
         self._clock = clock
         self._embedder = embedder
         self._generator = generator
@@ -123,7 +130,15 @@ class Rag:
             threshold is not None and retrieved[0].score < threshold
         ):
             return None
-        return [r.passage for r in retrieved[: self._settings.reranking_keep]]
+        return self._select(question, [r.passage for r in retrieved])
+
+    def _select(self, question: str, candidates: list[Passage]) -> list[Passage]:
+        """Passages fournis au générateur, dans l'ordre qui fixe leur numérotation."""
+        keep = self._settings.reranking_keep
+        if self._reranker is None or not self._settings.reranking_enabled:
+            return candidates[:keep]
+        ranked = self._reranker.rerank(question, candidates)
+        return [r.passage for r in ranked[:keep]]
 
 
 def _finish(reply: str, passages: Sequence[Passage]) -> Answer:

@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 
 from rag_provence.config import Settings
+from rag_provence.reranker import is_model_cached
 
 # Valeur de départ, non mesurée : un contrôle de santé doit répondre vite.
 TIMEOUT_SECONDS = 5.0
@@ -51,7 +52,36 @@ class HealthChecker:
             for model in (settings.llm_model, settings.embedding_model)
         ]
         qdrant, collection = self._check_qdrant()
-        return HealthReport((ollama, *models, qdrant, collection))
+        reranker = self._check_reranker()
+        return HealthReport((ollama, *models, qdrant, collection, reranker))
+
+    def _check_reranker(self) -> DependencyStatus:
+        """Reranker : modèle dans le cache Hugging Face ou à télécharger.
+
+        Ne charge pas PyTorch : le périphérique est celui du réglage, pas un test de
+        disponibilité de CUDA (fait à la construction du reranker).
+        """
+        settings = self._settings
+        model = settings.reranker_model
+        name = f"Reranker {model}"
+        if not settings.reranking_enabled:
+            return DependencyStatus(
+                name, True, "reranking désactivé (RAG_RERANKING_ENABLED=false)."
+            )
+        if is_model_cached(model):
+            return DependencyStatus(
+                name,
+                True,
+                f"modèle présent dans le cache Hugging Face, "
+                f"périphérique {settings.reranker_device}.",
+            )
+        return DependencyStatus(
+            name,
+            False,
+            f"modèle à télécharger depuis Hugging Face (environ 2 Go) : il le sera au "
+            f"premier usage, ou maintenant avec `uv run hf download {model}` "
+            f"(périphérique prévu : {settings.reranker_device}).",
+        )
 
     def _check_ollama(self) -> tuple[DependencyStatus, set[str] | None]:
         url = self._settings.ollama_url.rstrip("/")

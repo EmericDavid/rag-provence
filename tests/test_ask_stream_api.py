@@ -63,7 +63,11 @@ def make_client(
     embedder: Any = None,
     **overrides: Any,
 ) -> tuple[TestClient, ScriptedGenerator | Any]:
-    values: dict[str, Any] = {"retrieval_candidates": 100, "reranking_keep": 100}
+    values: dict[str, Any] = {
+        "retrieval_candidates": 100,
+        "reranking_keep": 100,
+        "reranking_enabled": False,
+    }
     values.update(overrides)
     settings = replace(Settings(), **values)
     the_generator = generator if generator is not None else ScriptedGenerator(reply)
@@ -209,7 +213,7 @@ def rag_with_qdrant_down() -> Rag:
     return Rag(
         embedder=LexicalEmbedder(),
         generator=ScriptedGenerator(),
-        settings=Settings(),
+        settings=replace(Settings(), reranking_enabled=False),
         qdrant_client=QdrantClient(url=closed_local_url()),
     )
 

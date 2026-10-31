@@ -30,6 +30,7 @@ def make_rag(client: QdrantClient, embedding_model: str, **overrides: Any) -> Ra
         embedding_model=embedding_model,
         retrieval_candidates=100,
         reranking_keep=100,
+        reranking_enabled=False,
         **overrides,
     )
     return Rag(
@@ -81,7 +82,7 @@ def test_le_refus_a_lieu_avant_de_calculer_les_embeddings() -> None:
     rag_b = Rag(
         embedder=embedder,
         generator=ScriptedGenerator(),
-        settings=replace(Settings(), embedding_model="modele-b"),
+        settings=replace(Settings(), embedding_model="modele-b", reranking_enabled=False),
         qdrant_client=client,
     )
 

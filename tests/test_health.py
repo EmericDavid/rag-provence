@@ -5,7 +5,10 @@ rapporté pour chaque dépendance et les messages d'action en français.
 """
 
 import json
-from dataclasses import dataclass, field
+import subprocess
+import sys
+from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -26,6 +29,7 @@ SETTINGS = Settings(
     ollama_url="http://ollama.test",
     qdrant_url="http://qdrant.test",
     qdrant_collection="passages",
+    reranking_enabled=False,
 )
 
 
@@ -85,7 +89,8 @@ def make_client(services: Services) -> TestClient:
     return TestClient(create_app(rag, health=services.checker()))
 
 
-def statuses(response: httpx.Response) -> dict[str, dict[str, Any]]:
+# Le client de test peut renvoyer une réponse httpx ou httpx2 selon les paquets installés.
+def statuses(response: Any) -> dict[str, dict[str, Any]]:
     body = response.json()
     return {item["name"]: item for item in body["dependencies"]}
 
@@ -102,6 +107,7 @@ def test_tout_est_en_etat_quand_les_services_et_les_modeles_sont_presents() -> N
         f"Modèle {EMBEDDING}",
         "Qdrant",
         "Collection passages",
+        f"Reranker {RERANKER}",
     }
     assert all(item["ok"] for item in by_name.values())
 
@@ -139,6 +145,7 @@ def test_un_modele_sans_etiquette_est_reconnu_sous_son_etiquette_latest() -> Non
             llm_model="ministral-3",
             ollama_url="http://ollama.test",
             qdrant_url="http://qdrant.test",
+            reranking_enabled=False,
         ),
         transport=httpx.MockTransport(services),
     )
@@ -217,3 +224,104 @@ def test_la_reponse_de_sante_est_du_json_lisible() -> None:
 
     assert response.headers["content-type"].startswith("application/json")
     assert json.loads(response.text)["dependencies"][0]["name"] == "Ollama"
+
+RERANKER = "BAAI/bge-reranker-v2-m3"
+WITH_RERANKER = replace(SETTINGS, reranking_enabled=True)
+
+
+def put_reranker_in_cache(cache: Path, model: str = RERANKER) -> None:
+    snapshot = cache / f"models--{model.replace('/', '--')}" / "snapshots" / "abc123"
+    snapshot.mkdir(parents=True)
+    (snapshot / "config.json").write_text("{}")
+    (snapshot / "model.safetensors").write_bytes(b"poids de test")
+
+
+@pytest.fixture
+def hf_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Cache Hugging Face vide, propre au test."""
+    cache = tmp_path / "hf-cache"
+    cache.mkdir()
+    monkeypatch.setenv("HF_HUB_CACHE", str(cache))
+    return cache
+
+
+def reranker_status(settings: Settings) -> dict[str, Any]:
+    checker = HealthChecker(settings, transport=httpx.MockTransport(Services()))
+    report = checker.check()
+    found = [d for d in report.dependencies if d.name.startswith("Reranker")]
+    assert len(found) == 1
+    return {"name": found[0].name, "ok": found[0].ok, "message": found[0].message}
+
+
+def test_un_reranker_present_dans_le_cache_est_signale_avec_son_peripherique(
+    hf_cache: Path,
+) -> None:
+    put_reranker_in_cache(hf_cache)
+
+    status = reranker_status(WITH_RERANKER)
+
+    assert status["ok"] is True
+    assert RERANKER in status["name"]
+    assert "cpu" in status["message"]
+
+
+def test_le_peripherique_configure_est_affiche(hf_cache: Path) -> None:
+    put_reranker_in_cache(hf_cache)
+
+    status = reranker_status(replace(WITH_RERANKER, reranker_device="cuda"))
+
+    assert "cuda" in status["message"]
+
+
+def test_un_reranker_absent_du_cache_est_signale_a_telecharger(hf_cache: Path) -> None:
+    status = reranker_status(WITH_RERANKER)
+
+    assert status["ok"] is False
+    assert "à télécharger" in status["message"]
+    assert RERANKER in status["message"]
+
+
+def test_un_telechargement_incomplet_n_est_pas_un_reranker_present(
+    hf_cache: Path,
+) -> None:
+    snapshot = hf_cache / "models--BAAI--bge-reranker-v2-m3" / "snapshots" / "abc123"
+    snapshot.mkdir(parents=True)
+    (snapshot / "config.json").write_text("{}")
+
+    assert reranker_status(WITH_RERANKER)["ok"] is False
+
+
+def test_un_reranking_desactive_n_exige_pas_le_modele(hf_cache: Path) -> None:
+    status = reranker_status(replace(WITH_RERANKER, reranking_enabled=False))
+
+    assert status["ok"] is True
+    assert "désactivé" in status["message"]
+
+
+def test_la_commande_de_verification_affiche_l_etat_du_reranker(
+    hf_cache: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(["verifier"], settings=WITH_RERANKER, transport=_transport(Services()))
+
+    output = capsys.readouterr().out
+    assert code == 1
+    assert f"MANQUE Reranker {RERANKER}" in output
+    assert "à télécharger" in output
+
+
+def test_verifier_l_etat_du_reranker_ne_charge_pas_pytorch() -> None:
+    script = (
+        "import sys, httpx\n"
+        "from rag_provence import api, cli, pipeline, reranker, wiring\n"
+        "from rag_provence.config import Settings\n"
+        "from rag_provence.health import HealthChecker\n"
+        "def down(request):\n"
+        "    raise httpx.ConnectError('arrêté', request=request)\n"
+        "HealthChecker(Settings(), transport=httpx.MockTransport(down)).check()\n"
+        "assert 'torch' not in sys.modules, 'PyTorch a été chargé'\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", script], capture_output=True, text=True
+    )
+
+    assert result.returncode == 0, result.stderr

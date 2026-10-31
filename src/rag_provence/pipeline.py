@@ -48,6 +48,14 @@ class Completed:
 StreamEvent = Fragment | Completed
 
 
+@dataclass(frozen=True)
+class CandidateRanking:
+    """Les mêmes candidats classés par la recherche vectorielle, puis par le reranker."""
+
+    vector: list[Passage]
+    reranked: list[Passage]
+
+
 class Rag:
     def __init__(
         self,
@@ -97,6 +105,30 @@ class Rag:
             clock=self._clock,
             progress=progress,
         )
+
+    def corpus_size(self) -> tuple[int, int]:
+        """Nombre d'articles et de Passages actuellement indexés."""
+        indexed = self._store.indexed_point_ids()
+        return len(indexed), sum(len(ids) for ids in indexed.values())
+
+    def rank_candidates(self, question: str) -> CandidateRanking:
+        """Candidats de la recherche, dans l'ordre vectoriel puis dans celui du reranker.
+
+        Sert à la mesure : les deux classements viennent d'une seule recherche.
+        Le seuil de refus n'intervient pas (il ne concerne que la réponse).
+        """
+        if self._reranker is None:
+            raise ValueError(
+                "la mesure compare avec et sans reranking : il doit être activé "
+                f"({ENV_PREFIX}RERANKING_ENABLED=true)"
+            )
+        query = self._embedder.embed_query(question, QUERY_INSTRUCTION)
+        candidates = [
+            r.passage
+            for r in self._store.search(query, self._settings.retrieval_candidates)
+        ]
+        reranked = [r.passage for r in self._reranker.rerank(question, candidates)]
+        return CandidateRanking(vector=candidates, reranked=reranked)
 
     def ask(self, question: str) -> Answer:
         kept = self._retrieve(question)

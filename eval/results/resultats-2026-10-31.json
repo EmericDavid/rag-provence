@@ -1,0 +1,375 @@
+{
+  "date": "2026-10-31T17:38:23+00:00",
+  "jeu": {
+    "fichier": "questions-candidates.json",
+    "questions_validees": 60,
+    "avec_reference": 55,
+    "sans_reponse": 5
+  },
+  "corpus": {
+    "articles": 4036,
+    "passages": 33892
+  },
+  "reglages": {
+    "reranker_device": "cpu",
+    "reranking_enabled": true,
+    "llm_context_tokens": 8192,
+    "llm_temperature": 0.0,
+    "llm_seed": 42,
+    "passage_max_chars": 1500,
+    "passage_overlap_chars": 200,
+    "retrieval_candidates": 20,
+    "reranking_keep": 5,
+    "min_relevance_score": null
+  },
+  "modeles": {
+    "llm": {
+      "nom": "ministral-3:8b",
+      "digest": "1922accd5827ebe6829e536369195db25eaf664528dc66206d646ea3bb386b71"
+    },
+    "embeddings": {
+      "nom": "qwen3-embedding:0.6b",
+      "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d"
+    },
+    "reranker": {
+      "nom": "BAAI/bge-reranker-v2-m3",
+      "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
+    }
+  },
+  "metriques": {
+    "sans_reranking": {
+      "hit@1": 0.6363636363636364,
+      "hit@3": 0.7818181818181819,
+      "hit@5": 0.8545454545454545,
+      "hit@10": 0.9272727272727272,
+      "hit@20": 0.9636363636363636,
+      "mrr": 0.7319372294372294
+    },
+    "avec_reranking": {
+      "hit@1": 0.8727272727272727,
+      "hit@3": 0.9636363636363636,
+      "hit@5": 0.9636363636363636,
+      "hit@10": 0.9636363636363636,
+      "hit@20": 0.9636363636363636,
+      "mrr": 0.9151515151515152
+    }
+  },
+  "questions": [
+    {
+      "id": "Q01",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q02",
+      "rang_sans_reranking": 8,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q03",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q04",
+      "rang_sans_reranking": 4,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q05",
+      "rang_sans_reranking": 4,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q06",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q07",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q08",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q09",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q10",
+      "rang_sans_reranking": 7,
+      "rang_avec_reranking": 3
+    },
+    {
+      "id": "Q11",
+      "rang_sans_reranking": 2,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q12",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q13",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q14",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q15",
+      "rang_sans_reranking": 16,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q16",
+      "rang_sans_reranking": 3,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q17",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q18",
+      "rang_sans_reranking": null,
+      "rang_avec_reranking": null
+    },
+    {
+      "id": "Q19",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q20",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q21",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q22",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q23",
+      "rang_sans_reranking": 9,
+      "rang_avec_reranking": 2
+    },
+    {
+      "id": "Q24",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q25",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q26",
+      "rang_sans_reranking": 5,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q27",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q28",
+      "rang_sans_reranking": 3,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q29",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q30",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q31",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q32",
+      "rang_sans_reranking": null,
+      "rang_avec_reranking": null
+    },
+    {
+      "id": "Q33",
+      "rang_sans_reranking": 2,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q34",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q35",
+      "rang_sans_reranking": 4,
+      "rang_avec_reranking": 2
+    },
+    {
+      "id": "Q36",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q37",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q38",
+      "rang_sans_reranking": 18,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q39",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q40",
+      "rang_sans_reranking": 2,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q41",
+      "rang_sans_reranking": 2,
+      "rang_avec_reranking": 2
+    },
+    {
+      "id": "Q42",
+      "rang_sans_reranking": 2,
+      "rang_avec_reranking": 2
+    },
+    {
+      "id": "Q43",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q44",
+      "rang_sans_reranking": 2,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q45",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q46",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q47",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q48",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q49",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q50",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q51",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q52",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q53",
+      "rang_sans_reranking": 7,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q54",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    },
+    {
+      "id": "Q55",
+      "rang_sans_reranking": 1,
+      "rang_avec_reranking": 1
+    }
+  ],
+  "sans_reponse": [
+    {
+      "id": "Q56",
+      "question": "Quel est le prix d'un billet d'entrée au palais des papes d'Avignon ?",
+      "refus": true,
+      "reponse": "Je ne trouve pas la réponse à cette question dans les sources.",
+      "sources": []
+    },
+    {
+      "id": "Q57",
+      "question": "Quelle est la profondeur maximale du lac de Serre-Ponçon ?",
+      "refus": true,
+      "reponse": "Je ne trouve pas la réponse à cette question dans les sources.",
+      "sources": []
+    },
+    {
+      "id": "Q58",
+      "question": "Combien de places compte le stade Vélodrome de Marseille ?",
+      "refus": true,
+      "reponse": "Je ne trouve pas la réponse à cette question dans les sources.",
+      "sources": []
+    },
+    {
+      "id": "Q59",
+      "question": "Combien de chambres compte l'hôtel Negresco, sur la promenade des Anglais à Nice ?",
+      "refus": true,
+      "reponse": "Je ne trouve pas la réponse à cette question dans les sources.",
+      "sources": []
+    },
+    {
+      "id": "Q60",
+      "question": "Quel a été le coût de construction du MuCEM à Marseille ?",
+      "refus": true,
+      "reponse": "Je ne trouve pas la réponse à cette question dans les sources.",
+      "sources": []
+    }
+  ],
+  "duree_secondes": {
+    "recherche_et_reranking": 865.8,
+    "total": 1031.6
+  }
+}

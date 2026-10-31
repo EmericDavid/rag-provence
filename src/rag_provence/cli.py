@@ -6,9 +6,12 @@
                                                  # (relançable : rien n'est recalculé si déjà indexé)
     python -m rag_provence demander "question"   # pose une question, affiche les Sources citées
     python -m rag_provence servir                # lance l'API web
+    python -m rag_provence evaluer [--questions Q] [--sortie S]
+                                                 # hit@k et MRR avec et sans reranking
 """
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -19,6 +22,12 @@ from rag_provence.config import Settings, load_settings
 from rag_provence.corpus.manifest import load_manifest
 from rag_provence.corpus.storage import load_articles
 from rag_provence.errors import DependencyError
+from rag_provence.evaluation import (
+    collect_model_versions,
+    evaluate,
+    format_table,
+    load_evaluation_set,
+)
 from rag_provence.health import HealthChecker
 from rag_provence.ingestion import (
     IngestionProgress,
@@ -29,6 +38,8 @@ from rag_provence.ingestion import (
 from rag_provence.pipeline import Rag
 
 DEFAULT_DATA_DIR = Path("data")
+DEFAULT_QUESTIONS = Path("eval") / "questions-candidates.json"
+DEFAULT_RESULTS_DIR = Path("eval") / "results"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
 # Nombre maximal de titres listés dans un avertissement.
@@ -52,6 +63,8 @@ def main(
             return _index(_rag(active, rag), args)
         if args.command == "demander":
             return _ask(_rag(active, rag), args.question)
+        if args.command == "evaluer":
+            return _evaluate(active, _rag(active, rag), args, transport)
         return _serve(_rag(active, rag), args)
     except (DependencyError, ValueError) as error:
         print(f"Erreur : {error}", file=sys.stderr)
@@ -89,6 +102,18 @@ def _parser() -> argparse.ArgumentParser:
 
     ask = commands.add_parser("demander", help="poser une question")
     ask.add_argument("question")
+
+    evaluate = commands.add_parser(
+        "evaluer",
+        help="mesurer hit@k et MRR avec et sans reranking sur le Jeu d'évaluation",
+    )
+    evaluate.add_argument("--questions", type=Path, default=DEFAULT_QUESTIONS)
+    evaluate.add_argument(
+        "--sortie",
+        type=Path,
+        default=None,
+        help="fichier de résultats JSON (par défaut : eval/results/resultats-AAAA-MM-JJ.json)",
+    )
 
     serve = commands.add_parser("servir", help="lancer l'API web")
     serve.add_argument("--hote", default=DEFAULT_HOST)
@@ -228,6 +253,32 @@ def _ask(rag: Rag, question: str) -> int:
                 f"  [{source.number}] {source.article_title} > {source.section_title}"
                 f" (révision {source.revision_id}) {source.permalink}"
             )
+    return 0
+
+
+def _evaluate(
+    settings: Settings,
+    rag: Rag,
+    args: argparse.Namespace,
+    transport: httpx.BaseTransport | None,
+) -> int:
+    questions = load_evaluation_set(args.questions)
+    result = evaluate(
+        rag,
+        questions,
+        settings,
+        collect_model_versions(settings, transport),
+        source=args.questions.name,
+    )
+    output: Path = args.sortie or DEFAULT_RESULTS_DIR / (
+        f"resultats-{result['date'][:10]}.json"
+    )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(
+        json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(format_table(result))
+    print(f"Résultats écrits dans {output}.")
     return 0
 
 

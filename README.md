@@ -1,81 +1,161 @@
 # Assistant RAG Provence
 
-Assistant RAG en français qui répond à des questions sur un sous-ensemble de Wikipédia FR (articles rattachés à la région administrative Provence-Alpes-Côte d'Azur, pas à la Provence historique : Nice et les Alpes-Maritimes en font partie), en citant ses sources. Le modèle tourne en local. Projet de démonstration pour un portfolio.
+Assistant RAG en français qui répond à des questions sur un sous-ensemble de Wikipédia FR, en citant ses sources. Tout tourne en local : le modèle de langage, les embeddings, le reranker et la base vectorielle. Projet de démonstration pour un portfolio.
 
-Le projet est en cours de construction : il n'y a pas encore de résultats mesurés.
+Chaque réponse est suivie de ses Sources citées (article, section, Révision, lien). Quand les Passages fournis ne suffisent pas, l'assistant répond qu'il ne trouve pas la réponse dans les sources.
 
-## Développement
+La méthode d'évaluation et les résultats mesurés sont détaillés plus bas.
 
-Prérequis : [uv](https://docs.astral.sh/uv/) et, pour la base vectorielle, Docker Desktop.
+## Périmètre du Corpus
+
+Le Corpus regroupe les articles de Wikipédia FR rattachés, par les catégories, à la région administrative Provence-Alpes-Côte d'Azur. Ce n'est pas la Provence historique : Nice et les Alpes-Maritimes en font partie. Le Manifeste versionné (`corpus/manifeste.json`) fige la liste : titre, identifiant de page et identifiant de Révision de chaque article. Il compte 4 037 articles (parcours des catégories à la profondeur 2, sans les articles de type Liste). 4 036 textes ont été téléchargés et indexés, car la Révision de « Terre cuite provençale » avait changé entre la construction du Manifeste et le téléchargement. L'index contient 33 892 Passages.
+
+Le texte des articles et les index ne sont pas versionnés.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    W[Wikipédia FR<br/>API MediaWiki] --> M[Corpus et Manifeste<br/>titres, pages, Révisions]
+    M --> D[Découpage par sections<br/>en Passages]
+    D --> I[Indexation<br/>embeddings qwen3-embedding:0.6b<br/>puis Qdrant]
+    Q[Question] --> R[Recherche vectorielle<br/>20 candidats]
+    I --> R
+    R --> K[Reranking<br/>bge-reranker-v2-m3<br/>5 Passages gardés]
+    K --> G[Génération<br/>ministral-3:8b]
+    G --> S[Réponse et Sources citées]
+```
+
+- Constitution du Corpus : `corpus construire` parcourt les catégories et écrit le Manifeste ; `corpus telecharger` récupère le texte brut des Révisions listées.
+- Découpage : par sections, en Passages de 1 500 caractères au plus avec 200 de chevauchement.
+- Indexation : embeddings par Ollama, stockage dans Qdrant en serveur Docker.
+- Recherche : recherche vectorielle des 20 meilleurs candidats.
+- Reranking : un cross-encodeur dans le processus Python réordonne les candidats, les 5 premiers sont gardés.
+- Génération : `ministral-3:8b` via Ollama, qui cite ses Passages.
+- Interface : API FastAPI et page HTML.
+
+## Méthode d'évaluation
+
+- Jeu d'évaluation : 60 questions validées par l'auteur (`eval/questions-candidates.json`), dont 55 avec un Article de référence et 5 sans réponse dans le Corpus.
+- Vérité terrain au niveau de l'article : une recherche réussit si un Passage de l'Article de référence figure parmi les k premiers résultats classés.
+- hit@k : part des questions dont l'Article de référence apparaît dans les k premiers résultats, calculée sur les 20 candidats classés. MRR : moyenne de l'inverse du rang du premier Passage de l'Article de référence.
+- Ces métriques ne portent que sur les 55 questions avec Article de référence. Les 5 Questions sans réponse sont exécutées à part et leur résultat est consigné pour la relecture.
+- Réglages figés : température 0, graine 42, 20 candidats, 5 Passages gardés, reranker sur processeur.
+- Le rang compte les Passages sans les dédoublonner par article.
+- Provenance des questions : proposées par un modèle de langage à partir d'articles tirés au sort (graine 20261031), puis validées une à une par l'auteur.
+
+## Résultats mesurés
+
+Mesure du 2026-10-31 sur le Corpus complet (4 036 articles, 33 892 Passages), 55 questions avec Article de référence. Source : `eval/results/resultats-2026-10-31.json` (commande `evaluer`).
+
+| métrique | sans reranking | avec reranking |
+|---|---|---|
+| hit@1 | 0,636 | 0,873 |
+| hit@3 | 0,782 | 0,964 |
+| hit@5 | 0,855 | 0,964 |
+| hit@10 | 0,927 | 0,964 |
+| hit@20 | 0,964 | 0,964 |
+| MRR | 0,732 | 0,915 |
+
+Précision de l'écart : une question vaut environ 1,8 point sur 55 questions, et il n'y a eu qu'une seule paire d'exécutions (une seconde exécution a redonné exactement les mêmes métriques, les mêmes rangs et les mêmes réponses aux Questions sans réponse). Les intervalles sont donc larges ; les écarts de hit@1 et de MRR avant et après reranking sont nettement plus grands qu'une ou deux questions, mais le tableau ne permet pas d'aller plus loin. Avec reranking, les Articles de référence de Q18 et Q32 ne sont pas retrouvés dans les 20 candidats (hit@20 identique avec et sans reranking : le reranking ne fait que réordonner ces 20 candidats). hit@k est calculé sur les 20 candidats rerankés, pas sur les 5 Passages réellement fournis au générateur.
+
+Les modèles sont identifiés dans le fichier de résultats par leur empreinte Ollama et par la révision du reranker.
+
+**Variantes non mesurées.** Les variantes envisagées (embeddings `qwen3-embedding:4b`, reranker Qwen3) n'ont pas été mesurées : leur mesure a été abandonnée. Aucun résultat n'est donc donné pour elles.
+
+## Relecture manuelle de fidélité
+
+À compléter après la relecture. La relecture porte sur 20 questions avec réponse tirées à graine fixe (42) et sur les 5 Questions sans réponse. Pour chaque réponse, l'auteur renseigne trois verdicts, oui ou non : fidèle aux sources citées, sources citées correctes, répond à la question. Le fichier à remplir est `eval/relecture-fidelite.md` ; il est généré et pas encore rempli.
+
+Les comptes bruts (par exemple « n sur 20 »), sans pourcentage, seront obtenus avec :
+
+```bash
+uv run python -m rag_provence compter-relecture eval/relecture-fidelite.md
+```
+
+Aucun compte n'est donné ici tant que la relecture n'est pas faite. Les cas d'échec qu'elle révélera seront ajoutés aux limites ci-dessous.
+
+## Reproduire
+
+Prérequis : [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com/), Docker Desktop. Les durées ci-dessous ont été mesurées sur une seule machine (processeur Intel Core i7-14700KF, 31,8 Gio de RAM, GPU RTX 4070 SUPER de 12 Go, Windows) et dépendent de la connexion et du matériel. La reproduction complète n'a pas été essayée sur une machine propre.
 
 ```bash
 uv sync
+ollama pull ministral-3:8b
+ollama pull qwen3-embedding:0.6b
+uv run hf download BAAI/bge-reranker-v2-m3
+docker compose up -d
+
+# Vérifier ce qui manque (modèle non téléchargé, service non démarré)
+uv run python -m rag_provence verifier
+```
+
+Durées consignées : `uv sync` avec PyTorch CPU, environ 20 s (une mesure) ; téléchargement du reranker (2,29 Go), 57 s. Les durées de téléchargement des deux modèles Ollama n'ont pas été consignées.
+
+### Télécharger le Corpus et l'indexer
+
+Wikimedia exige un contact dans le User-Agent : une adresse e-mail ou une URL, passée par l'environnement de la commande, jamais écrite dans un fichier du dépôt.
+
+```bash
+export RAG_WIKIMEDIA_CONTACT="votre-contact"
+uv run python -m rag_provence.corpus telecharger --manifeste corpus/manifeste.json
+uv run python -m rag_provence indexer --manifeste corpus/manifeste.json
+```
+
+Le Manifeste est déjà dans le dépôt : sauf pour le refaire (`corpus construire`), il n'y a pas à parcourir les catégories. La construction d'un Manifeste de cette taille demande environ 2 500 requêtes à l'API, soit environ 15 minutes d'après une mesure faite pendant la préparation du projet. La durée du téléchargement des 4 036 textes n'a pas été consignée.
+
+`indexer` lit le Manifeste et les textes téléchargés (`data/`), découpe chaque article par sections, embedde les Passages par lots (`RAG_EMBEDDING_BATCH_SIZE`, 32 par défaut) et les écrit dans Qdrant. Sur le Corpus complet : 4 036 articles, 33 892 Passages, **126 min 25 s**, soit environ 224 ms par Passage (une seule exécution). C'est environ 12 fois plus que la mesure à petite échelle (18 ms par Passage sur 459 Passages) et la cause n'a pas été établie (le GPU était utilisé à 14 % pendant l'exécution).
+
+La commande est relançable : un article déjà indexé avec la même Révision, le même découpage (`RAG_PASSAGE_MAX_CHARS`, `RAG_PASSAGE_OVERLAP_CHARS`) et le même modèle d'embeddings n'est ni recalculé ni réécrit, et la commande dit « L'index n'a pas changé ». Une ingestion interrompue reprend où elle s'est arrêtée. Changer le modèle d'embeddings (`RAG_EMBEDDING_MODEL`) impose de réindexer avec `--reindexer` : le modèle et la dimension des vecteurs sont enregistrés dans la collection, et `indexer` refuse de les mélanger. Les textes (`data/`) et les index (volume Docker de Qdrant) ne sont pas versionnés.
+
+### Poser une question
+
+```bash
+uv run python -m rag_provence demander "Pourquoi les papes se sont-ils installés à Avignon ?"
+uv run python -m rag_provence servir
+```
+
+`servir` lance l'API et la page web (http://127.0.0.1:8000/). La page affiche la réponse au fil de l'eau (route `POST /ask/stream`, événements `fragment`, puis `final` avec les Sources citées et l'indicateur de refus, ou `error`). La route `POST /ask` renvoie la même réponse en une fois, et `/health` l'état des dépendances.
+
+Latence observée : de bout en bout, 25,9 s avec reranking pour un processus neuf (chargement du modèle compris) contre 6,5 s sans ; avec `servir`, il reste environ 8 s de reranking par question à 20 candidats. Pendant l'évaluation, une question prend environ 15,7 s reranker compris (865,8 s pour 55 questions).
+
+### Reproduire l'évaluation
+
+```bash
+uv run python -m rag_provence evaluer
+uv run python -m rag_provence preparer-relecture
+```
+
+`evaluer` écrit un fichier de résultats dans `eval/results/` (durée de la mesure de base : 1 031,6 s au total). `preparer-relecture` génère le fichier de la relecture de fidélité.
+
+### Tests
+
+```bash
 uv run pytest
 uv run mypy
 ```
 
-Les tests s'exécutent sans Docker, sans Ollama et sans GPU.
+Les tests s'exécutent sans Docker, sans Ollama, sans GPU et sans réseau.
 
-Démarrer et arrêter Qdrant :
+### Réglages
 
-```bash
-docker compose up -d
-docker compose down
-```
+Les réglages (modèles, tailles de Passages, nombre de candidats, etc.) ont des valeurs par défaut et se remplacent par des variables d'environnement préfixées par `RAG_` (par exemple `RAG_EMBEDDING_MODEL`). Voir `src/rag_provence/config.py`. `RAG_RERANKING_ENABLED=false` désactive le reranking, pour mesurer avant et après. `RAG_RETRIEVAL_CANDIDATES` (20) et `RAG_RERANKING_KEEP` (5) règlent le nombre de candidats et de Passages gardés.
 
-## Démonstration en ligne de commande
+Le reranker tourne dans le processus Python, sur le processeur par défaut (`RAG_RERANKER_DEVICE=cpu`). Sous Windows, `uv sync` installe le PyTorch CPU de PyPI ; la mesure sur GPU n'a pas été faite.
 
-Elle utilise les vrais services : Ollama pour les embeddings et la génération, Qdrant en serveur. Prérequis : [Ollama](https://ollama.com/) installé, Docker Desktop lancé.
+**Mémoire vidéo observée** (RTX 4070 SUPER, 12 Go, le 2026-10-31, `nvidia-smi` et `ollama ps`, prompts de 5 Passages, soit environ 1 700 jetons, contexte de 8192) : `ministral-3:8b` occupe environ 6,9 Gio et `qwen3-embedding:0.6b` environ 1,3 Gio. Avec les deux modèles chargés, 10 692 MiB sont utilisés sur 12 282 MiB (le bureau Windows en prenait 2 256 MiB). C'est une observation sur cette machine, pas un résultat d'évaluation.
 
-```bash
-ollama pull ministral-3:8b
-ollama pull qwen3-embedding:0.6b
-docker compose up -d
-uv sync
+## Limites connues
 
-# Vérifier ce qui manque (modèle non téléchargé, service non démarré)
-uv run python -m rag_provence verifier
-
-# Constituer un petit Manifeste (6 articles) puis télécharger leur texte.
-# Wikimedia exige un contact dans le User-Agent : adresse e-mail ou URL, passée
-# par l'environnement de la commande, jamais écrite dans un fichier du dépôt.
-export RAG_WIKIMEDIA_CONTACT="votre-contact"
-uv run python -m rag_provence.corpus construire --racine "Catégorie:Avignon" --profondeur 0 --plafond 6 --manifeste demo/manifeste.json
-uv run python -m rag_provence.corpus telecharger --manifeste demo/manifeste.json --donnees demo/data
-
-# Indexer dans Qdrant, puis poser une question
-uv run python -m rag_provence indexer --donnees demo/data
-uv run python -m rag_provence demander "Pourquoi les papes se sont-ils installés à Avignon ?"
-```
-
-La réponse est suivie de ses Sources citées (article, section, Révision et lien). Quand les Passages ne suffisent pas, l'assistant répond qu'il ne trouve pas la réponse dans les sources. Pour lancer l'API et la page web : `uv run python -m rag_provence servir`, puis ouvrir http://127.0.0.1:8000/. La page affiche la réponse au fil de l'eau (route `POST /ask/stream`, événements `fragment`, puis `final` avec les Sources citées et l'indicateur de refus, ou `error` avec un message lisible). La route `POST /ask` renvoie la même réponse en une fois, et `/health` l'état des dépendances.
-
-### Ingestion du Corpus
-
-```bash
-uv run python -m rag_provence.corpus telecharger   # textes des Révisions du Manifeste
-uv run python -m rag_provence indexer --manifeste corpus/manifeste.json
-```
-
-`indexer` lit le Manifeste et les textes téléchargés (`data/`), découpe chaque article par sections, embedde les Passages par lots (`RAG_EMBEDDING_BATCH_SIZE`, 32 par défaut) et les écrit dans Qdrant. Il affiche sa progression, puis le nombre d'articles, de Passages et la durée. Il signale les articles du Manifeste dont le texte manque.
-
-La commande est relançable : un article déjà indexé avec la même Révision, le même découpage (`RAG_PASSAGE_MAX_CHARS`, `RAG_PASSAGE_OVERLAP_CHARS`) et le même modèle d'embeddings n'est ni recalculé ni réécrit, et la commande dit « L'index n'a pas changé ». Une ingestion interrompue reprend où elle s'est arrêtée. Une nouvelle Révision ou un autre découpage ne recalcule que les articles concernés et remplace leurs anciens Passages. Les textes (`data/`) et les index (volume Docker de Qdrant) ne sont pas versionnés.
-
-Changer le modèle d'embeddings (`RAG_EMBEDDING_MODEL`) impose de réindexer : le modèle et la dimension des vecteurs sont enregistrés dans la collection, et `indexer` refuse de les mélanger. Ajouter `--reindexer` remplace l'index.
-
-**VRAM observée** (RTX 4070 SUPER, 12 Go, le 2026-10-31, `nvidia-smi` et `ollama ps`, prompts de RAG de 5 Passages, soit environ 1 700 jetons, avec un contexte de 8192) : `ministral-3:8b` occupe environ 6,9 Gio et `qwen3-embedding:0.6b` environ 1,3 Gio. Avec les deux modèles chargés, 10 692 MiB sont utilisés sur 12 282 MiB (le bureau Windows en prenait 2 256 MiB). C'est une observation sur cette machine, pas un résultat d'évaluation.
-
-### Reranking
-
-La recherche vectorielle récupère `RAG_RETRIEVAL_CANDIDATES` candidats (20 par défaut) ; un cross-encodeur (`BAAI/bge-reranker-v2-m3`, `RAG_RERANKER_MODEL`) les réordonne, et seuls les `RAG_RERANKING_KEEP` premiers (5 par défaut) sont fournis au générateur, dans cet ordre : la numérotation des Sources citées le suit. `RAG_RERANKING_ENABLED=false` désactive le reranking (les premiers candidats de la recherche sont gardés, dans l'ordre de la recherche), sans autre changement, pour mesurer avant et après.
-
-Le reranker tourne dans le processus Python, sur le processeur par défaut (`RAG_RERANKER_DEVICE=cpu`, `cuda` possible avec un PyTorch qui l'inclut). Sous Windows, `uv sync` installe le PyTorch CPU de PyPI (environ 120 Mo à télécharger pour `torch`, sans paquet CUDA). Le modèle (environ 2,3 Go) est téléchargé depuis Hugging Face au premier usage ; `uv run hf download BAAI/bge-reranker-v2-m3` le récupère à l'avance, et `verifier` dit s'il est dans le cache. Il est chargé à la construction du pipeline : la commande `demander` le recharge à chaque appel, `servir` une seule fois.
-
-**Vitesse observée** (processeur Intel Core i7-14700KF, 20 coeurs physiques, PyTorch CPU à 20 threads, le 2026-10-31) : environ 8 s pour réordonner 20 candidats d'environ 1 500 caractères, après un chargement d'environ 18 s. C'est une observation sur cette machine, pas un résultat d'évaluation.
-
-Les réglages (modèles, tailles de passages, etc.) ont des valeurs par défaut et se remplacent par des variables d'environnement préfixées par `RAG_` (par exemple `RAG_EMBEDDING_MODEL`). Voir `src/rag_provence/config.py`.
+- **Dérive des Révisions.** L'API d'extraits ne sert que la dernière Révision d'un article. Le Manifeste fige les identifiants, mais le texte reçu peut avoir changé depuis : le téléchargement signale ces cas (un article sur 4 037 a été ignoré pour cette raison). Les chiffres de ce README correspondent aux textes téléchargés le jour de la mesure.
+- **Latence du reranker.** Sur processeur, il faut environ 8 s pour réordonner 20 candidats, ce qui est lent pour une interface. Les leviers (moins de candidats, GPU, troncature des Passages) n'ont pas été mesurés.
+- **Refus non calibré.** Aucun seuil de pertinence n'est appliqué (`min_relevance_score` vaut `None`) : le refus dépend du seul comportement du modèle. Sur les 5 Questions sans réponse de la mesure de base, les 5 ont reçu le refus attendu, mais c'est un échantillon trop petit pour en tirer une règle, et la relecture manuelle n'est pas encore faite.
+- **Questions Q15 et Q48.** Pour ces deux questions, la réponse attendue du jeu suit le texte de l'article de Wikipédia alors que l'auteur a des doutes sur l'exactitude de ce texte (une date pour Q15, l'identité d'un artiste pour Q48). Le jeu mesure la fidélité au Corpus, pas la vérité historique.
+- **Périmètre par catégories.** Le Corpus dépend de la hiérarchie des catégories de Wikipédia : des articles pertinents peuvent manquer et des articles hors sujet peuvent s'y glisser. Le périmètre est celui de la région administrative, pas de la Provence historique.
+- **Ingestion plus lente que prévu.** 126 min 25 s mesurées contre 10 à 60 minutes estimées avant la mesure, sans cause établie.
+- **Mesure limitée.** 55 questions, une seule paire d'exécutions, une seule machine ; les variantes d'embeddings et de reranker n'ont pas été mesurées ; hit@k est mesuré au niveau de l'article et non de la justesse de la réponse générée, qui relève de la relecture de fidélité à compléter.
 
 ## Licences et attribution
 
 - Le code de ce dépôt est sous licence MIT (voir `LICENSE`).
-- Les contenus interrogés proviennent de Wikipédia en français et sont disponibles sous licence [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Chaque réponse citera l'article d'origine et sa révision, avec un lien. Le dépôt ne contient ni le texte des articles ni les index.
+- Les contenus interrogés proviennent de Wikipédia en français et sont disponibles sous licence [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Chaque réponse cite l'article d'origine et sa Révision, avec un lien. Le dépôt ne contient ni le texte des articles ni les index. Les Passages reproduits dans `eval/relecture-fidelite.md` sont des extraits de Wikipédia et restent sous CC BY-SA.

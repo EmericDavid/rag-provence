@@ -7,6 +7,7 @@ déterministes (tests/doubles.py). Les articles viennent de tests/articles_fixtu
 from dataclasses import dataclass, replace
 from typing import Any
 
+import pytest
 from articles_fixtures import ALL_ARTICLES, VALMORIANE, VALMORIANE_HISTOIRE, VALMOREZE
 from doubles import LexicalEmbedder, ScriptedGenerator
 from fastapi.testclient import TestClient
@@ -331,3 +332,32 @@ def test_le_nombre_de_passages_fournis_est_borne_par_la_configuration() -> None:
     passages = harness.passages_given_to_generator(QUESTION_FONDATION)
 
     assert len(passages) == 3
+
+
+REFUS = "Je ne trouve pas la réponse à cette question dans les sources."
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        f"{REFUS} [1]",
+        f"  {REFUS}\n",
+        REFUS.removesuffix("."),
+        REFUS.upper(),
+        f"{REFUS}[1][2]",
+    ],
+)
+def test_une_phrase_de_refus_legerement_alteree_reste_un_refus_sans_source(
+    reply: str,
+) -> None:
+    body = make_harness(reply=reply).ask(QUESTION_FONDATION)
+
+    assert body["refused"] is True
+    assert body["sources"] == []
+
+
+def test_une_vraie_reponse_suivie_de_la_phrase_de_refus_n_est_pas_un_refus() -> None:
+    body = make_harness(reply=f"Fondé en 1187 [1]. {REFUS}").ask(QUESTION_FONDATION)
+
+    assert body["refused"] is False
+    assert body["sources"] != []

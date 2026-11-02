@@ -172,3 +172,41 @@ def test_sans_reranking_active_l_evaluation_refuse_de_mesurer(
 
     assert code == 1
     assert "RERANKING_ENABLED" in capsys.readouterr().err
+
+
+def test_une_version_introuvable_est_consignee_inconnue_avec_avertissement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Cache vide pour le reranker, /api/tags en échec pour les modèles Ollama.
+    monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "vide"))
+    failing = httpx.MockTransport(lambda request: httpx.Response(500))
+    output = tmp_path / "r.json"
+    rag = make_rag()
+
+    code = main(
+        ["evaluer", "--questions", str(write_questions(tmp_path / "q.json")),
+         "--sortie", str(output)],
+        settings=rag.settings,
+        transport=failing,
+        rag=rag,
+    )
+
+    assert code == 0
+    modeles = json.loads(output.read_text(encoding="utf-8"))["modeles"]
+    assert modeles["llm"]["digest"] == "inconnue"
+    assert modeles["embeddings"]["digest"] == "inconnue"
+    assert modeles["reranker"]["revision"] == "inconnue"
+    captured = capsys.readouterr()
+    assert "inconnue" in captured.err
+
+
+def test_plusieurs_instantanes_du_reranker_donnent_une_version_inconnue(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    other = tmp_path / "hf" / "models--BAAI--bge-reranker-v2-m3" / "snapshots" / "def456"
+    other.mkdir(parents=True)
+
+    result = run(tmp_path, make_rag())
+
+    assert result["modeles"]["reranker"]["revision"] == "inconnue"
+    assert "reranker" in capsys.readouterr().err

@@ -1,5 +1,6 @@
 """Pipeline de réponse : ingestion, recherche vectorielle, génération."""
 
+import re
 import time
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
@@ -178,8 +179,27 @@ class Rag:
         return [r.passage for r in ranked[:keep]]
 
 
+_CITATION = re.compile(r"\[[\d,\s]*\]")
+
+
+def _normalize(text: str) -> str:
+    """Texte sans marqueurs [n], espaces en trop, casse ni ponctuation finale."""
+    without_markers = _CITATION.sub(" ", text)
+    return " ".join(without_markers.split()).rstrip(" .!?…").casefold()
+
+
+def is_refusal(text: str) -> bool:
+    """Vrai si la réponse est la phrase de refus, à la forme près.
+
+    Tolère espaces, casse, ponctuation finale et numéros de citation autour de
+    la phrase ; toute autre phrase en plus en fait une vraie réponse.
+    """
+    return _normalize(text) == _normalize(REFUSAL_MESSAGE)
+
+
 def _finish(reply: str, passages: Sequence[Passage]) -> Answer:
     text, sources = cite_sources(reply, passages)
     # Le prompt demande au modèle de refuser avec exactement cette phrase.
-    refused = text.strip() == REFUSAL_MESSAGE
-    return Answer(text=text, sources=[] if refused else sources, refused=refused)
+    if is_refusal(text):
+        return Answer(text=REFUSAL_MESSAGE, sources=[], refused=True)
+    return Answer(text=text, sources=sources, refused=False)

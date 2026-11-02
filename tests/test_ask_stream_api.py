@@ -245,3 +245,14 @@ def test_la_route_non_streamee_reste_disponible() -> None:
 
     assert response.status_code == 200
     assert response.json()["answer"] == "Fondé en 1187 [1]."
+
+
+def test_le_flux_traite_une_phrase_de_refus_alteree_comme_un_refus() -> None:
+    refusal = "Je ne trouve pas la réponse à cette question dans les sources."
+    client, _ = make_client(reply=f"{refusal} [1]")
+
+    _, _, events = stream(client, QUESTION_HORS_CORPUS)
+
+    final = events[-1].data
+    assert final["refused"] is True
+    assert final["sources"] == []

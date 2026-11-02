@@ -7,6 +7,7 @@ sans réponse pour la relecture sans les compter.
 """
 
 import json
+import sys
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
@@ -25,6 +26,7 @@ from rag_provence.reranker import hugging_face_cache_dir
 # Valeurs de k mesurées. Les k supérieurs au nombre de candidats sont omis.
 HIT_KS = (1, 3, 5, 10, 20)
 TIMEOUT_SECONDS = 5.0
+UNKNOWN_VERSION = "inconnue"
 
 
 @dataclass(frozen=True)
@@ -60,13 +62,16 @@ def collect_model_versions(
             response = client.get(f"{url}/api/tags")
             response.raise_for_status()
             digests = {
-                str(m["name"]): str(m.get("digest")) for m in response.json()["models"]
+                str(m["name"]): str(m["digest"])
+                for m in response.json()["models"]
+                if m.get("digest")
             }
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
         digests = {}
 
-    def digest(model: str) -> str | None:
-        return digests.get(model if ":" in model else f"{model}:latest")
+    def digest(model: str) -> str:
+        value = digests.get(model if ":" in model else f"{model}:latest")
+        return _known(f"empreinte Ollama de {model}", value)
 
     return {
         "llm": {"nom": settings.llm_model, "digest": digest(settings.llm_model)},
@@ -76,19 +81,35 @@ def collect_model_versions(
         },
         "reranker": {
             "nom": settings.reranker_model,
-            "revision": _reranker_revision(settings.reranker_model),
+            "revision": _known(
+                f"version du reranker {settings.reranker_model}",
+                _reranker_revision(settings.reranker_model),
+            ),
         },
     }
 
 
+def _known(label: str, value: str | None) -> str:
+    """La valeur, ou « inconnue » avec un avertissement visible."""
+    if value:
+        return value
+    print(
+        f"Avertissement : {label} est {UNKNOWN_VERSION}, "
+        "la mesure ne sera pas reproductible à l'identique.",
+        file=sys.stderr,
+    )
+    return UNKNOWN_VERSION
+
+
 def _reranker_revision(model: str) -> str | None:
+    """Révision du reranker en cache, ou None si absente ou ambiguë."""
     snapshots = (
         hugging_face_cache_dir() / f"models--{model.replace('/', '--')}" / "snapshots"
     )
     if not snapshots.is_dir():
         return None
     names = sorted(p.name for p in snapshots.iterdir())
-    return names[0] if names else None
+    return names[0] if len(names) == 1 else None
 
 
 def _rank(passages: Sequence[Passage], references: frozenset[int]) -> int | None:

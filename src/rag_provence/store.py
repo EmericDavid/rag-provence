@@ -198,8 +198,15 @@ class PassageStore:
         if not self._client.collection_exists(self._collection):
             return []
         self._check_compatible(len(vector))
+        # Recherche exacte : le résultat de la recherche approximative
+        # dépend de la construction de l'index, et elle a manqué sur un index
+        # neuf le Passage le plus proche.
         response = self._client.query_points(
-            self._collection, query=list(vector), limit=limit, with_payload=True
+            self._collection,
+            query=list(vector),
+            limit=limit,
+            with_payload=True,
+            search_params=models.SearchParams(exact=True),
         )
         results: list[RetrievedPassage] = []
         for point in response.points:

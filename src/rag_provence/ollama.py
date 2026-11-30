@@ -5,7 +5,9 @@ d'Ollama (httpx). Les tests injectent un transport simulé.
 """
 
 import json
-from collections.abc import Iterator, Sequence
+import logging
+import time
+from collections.abc import Callable, Iterator, Sequence
 from typing import Any
 
 import httpx
@@ -14,12 +16,32 @@ from rag_provence.errors import DependencyError
 from rag_provence.passages import Passage
 from rag_provence.prompt import SYSTEM_PROMPT, user_message
 
+logger = logging.getLogger(__name__)
+
 # Valeur de départ, non mesurée : le premier appel charge le modèle en VRAM, ce
 # qui peut prendre plusieurs secondes.
 TIMEOUT_SECONDS = 300.0
 
 # Nombre de textes par requête d'embeddings. Valeur de départ, non mesurée.
 DEFAULT_BATCH_SIZE = 32
+
+# Attentes, en secondes, avant de redemander les embeddings d'un lot de Passages.
+# Pendant une ingestion, Ollama ouvre et ferme de nombreuses connexions vers son
+# processus d'inférence, car il en désactive la réutilisation ; Windows peut alors
+# refuser par intermittence d'en ouvrir une, le port choisi venant d'être utilisé
+# (événement TCP/IP 4227). Défaut signalé, non corrigé au 2026-11-30 :
+# https://github.com/ollama/ollama/issues/18392
+# Leur somme (127 s) dépasse les 120 s pendant lesquelles Windows a retenu une
+# connexion fermée sur la machine de l'auteur (mesure du 2026-11-30).
+RETRY_DELAYS = (1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0)
+
+# Présent dans l'erreur renvoyée par Ollama quand il n'a pas pu ouvrir une
+# connexion vers son processus d'inférence (message produit par Go).
+_RUNNER_UNREACHABLE_MARKER = "dial tcp"
+
+
+class OllamaRunnerUnreachableError(DependencyError):
+    """Ollama n'a pas pu joindre son processus d'inférence : erreur passagère."""
 
 
 class OllamaHttp:
@@ -83,9 +105,13 @@ class OllamaHttp:
                 f"modèle absent : lancez `ollama pull {model}`, puis réessayez."
             )
         if response.status_code != 200:
-            raise DependencyError(
-                f"Ollama a répondu HTTP {response.status_code} : {_error_text(response)}"
+            text = _error_text(response)
+            error = (
+                OllamaRunnerUnreachableError
+                if _RUNNER_UNREACHABLE_MARKER in text
+                else DependencyError
             )
+            raise error(f"Ollama a répondu HTTP {response.status_code} : {text}")
 
 
 def _error_text(response: httpx.Response) -> str:
@@ -112,16 +138,38 @@ class OllamaEmbedder:
         model: str,
         transport: httpx.BaseTransport | None = None,
         batch_size: int = DEFAULT_BATCH_SIZE,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._http = OllamaHttp(base_url, transport)
         self._model = model
         self._batch_size = batch_size
+        self._sleep = sleep
 
     def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
         for start in range(0, len(texts), self._batch_size):
-            vectors.extend(self._embed(list(texts[start : start + self._batch_size])))
+            batch = list(texts[start : start + self._batch_size])
+            vectors.extend(self._embed_with_retries(batch))
         return vectors
+
+    def _embed_with_retries(self, texts: list[str]) -> list[list[float]]:
+        """Redemande un lot quand Ollama n'a pas joint son processus d'inférence.
+
+        Pour l'ingestion seulement : une question (`embed_query`) signale l'erreur
+        tout de suite, comme toute autre erreur."""
+        for attempt, delay in enumerate(RETRY_DELAYS, start=1):
+            try:
+                return self._embed(texts)
+            except OllamaRunnerUnreachableError as error:
+                logger.warning(
+                    "Nouvelle tentative %d sur %d dans %.0f s, après l'erreur : %s",
+                    attempt,
+                    len(RETRY_DELAYS),
+                    delay,
+                    error,
+                )
+                self._sleep(delay)
+        return self._embed(texts)
 
     def embed_query(self, text: str, instruction: str | None = None) -> list[float]:
         if instruction is not None:

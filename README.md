@@ -57,7 +57,7 @@ Mesure du 2026-10-31 sur le Corpus complet (4 036 articles, 33 892 Passages), 55
 | hit@20 | 0,964 | 0,964 |
 | MRR | 0,732 | 0,915 |
 
-Précision de l'écart : une question vaut environ 1,8 point sur 55 questions, et il n'y a eu qu'une seule paire d'exécutions (une seconde exécution a redonné exactement les mêmes métriques, les mêmes rangs et les mêmes réponses aux Questions sans réponse). Les intervalles sont donc larges ; les écarts de hit@1 et de MRR avant et après reranking sont nettement plus grands qu'une ou deux questions, mais le tableau ne permet pas d'aller plus loin. Avec reranking, les Articles de référence de Q18 et Q32 ne sont pas retrouvés dans les 20 candidats (hit@20 identique avec et sans reranking : le reranking ne fait que réordonner ces 20 candidats). hit@k est calculé sur les 20 candidats rerankés, pas sur les 5 Passages réellement fournis au générateur.
+Précision de l'écart : une question vaut environ 1,8 point sur 55 questions, sur une seule machine. Trois exécutions ont donné exactement les mêmes métriques, les mêmes rangs et les mêmes réponses aux Questions sans réponse : deux le 2026-10-31 et une le 2026-11-30, après réindexation complète (`eval/results/resultats-2026-11-30.json`). Cette répétition ne dit rien des autres questions : les intervalles sont larges ; les écarts de hit@1 et de MRR avant et après reranking sont nettement plus grands qu'une ou deux questions, mais le tableau ne permet pas d'aller plus loin. Avec reranking, les Articles de référence de Q18 et Q32 ne sont pas retrouvés dans les 20 candidats (hit@20 identique avec et sans reranking : le reranking ne fait que réordonner ces 20 candidats). hit@k est calculé sur les 20 candidats rerankés, pas sur les 5 Passages réellement fournis au générateur.
 
 Les modèles sont identifiés dans le fichier de résultats par leur empreinte Ollama et par la révision du reranker.
 
@@ -116,7 +116,11 @@ uv run python -m rag_provence indexer --manifeste corpus/manifeste.json
 
 Le Manifeste est déjà dans le dépôt : sauf pour le refaire (`corpus construire`), il n'y a pas à parcourir les catégories. La construction d'un Manifeste de cette taille demande environ 2 500 requêtes à l'API, soit environ 15 minutes d'après une mesure faite pendant la préparation du projet. La durée du téléchargement des 4 036 textes n'a pas été consignée.
 
-`indexer` lit le Manifeste et les textes téléchargés (`data/`), découpe chaque article par sections, embedde les Passages par lots (`RAG_EMBEDDING_BATCH_SIZE`, 32 par défaut) et les écrit dans Qdrant. Sur le Corpus complet : 4 036 articles, 33 892 Passages, **126 min 25 s**, soit environ 224 ms par Passage (une seule exécution). C'est environ 12 fois plus que la mesure à petite échelle (18 ms par Passage sur 459 Passages) et la cause n'a pas été établie (le GPU était utilisé à 14 % pendant l'exécution).
+`indexer` lit le Manifeste et les textes téléchargés (`data/`), découpe chaque article par sections, embedde les Passages par lots (`RAG_EMBEDDING_BATCH_SIZE`, 32 par défaut) et les écrit dans Qdrant. Sur le Corpus complet : 4 036 articles, 33 892 Passages, **7 min 11 s**, soit environ 13 ms par Passage (une exécution avec `--reindexer`, 2026-11-30).
+
+Une exécution du 2026-10-31 avait demandé 126 min 25 s. La cause : les adresses par défaut des services employaient `localhost`, que Windows résout d'abord en `::1`, alors que Qdrant et Ollama n'écoutent ici que sur `127.0.0.1`. Chaque nouvelle connexion attendait environ 2 s le refus sur `::1`. Le client Python de Qdrant ne réutilise pas les connexions vers un hôte local, donc chacune de ses requêtes payait ce délai, trois fois par lot ; pendant cette attente, la connexion à Ollama expirait (5 s d'inactivité) et se rouvrait avec le même délai. Le journal d'Ollama montre 838 pauses d'au moins 4 s (médiane 8,3 s) pour 838 lots, et des requêtes d'embeddings occupant 9 % de la durée ; le 2026-11-30, aucune pause de ce type et 89 %. La recherche des 20 candidats (trois requêtes à Qdrant, vecteur fixe sans calcul d'embedding) est passée de 6,18 s à 0,022 s (médianes de 10 exécutions). Les réglages par défaut emploient désormais `127.0.0.1`.
+
+Sans ce délai, un autre problème est apparu : une première réindexation du 2026-11-30 s'est arrêtée après 205 articles. Windows a refusé à Ollama une connexion vers son propre processus d'inférence, le port choisi venant d'être utilisé (événement TCP/IP 4227 à l'instant de l'erreur). Ollama désactive la réutilisation des connexions vers ce processus : d'après le code de la version 0.40.13, chaque Passage en ouvre trois (découpage en jetons, état du processus, calcul), et chaque connexion fermée reste retenue 120 s sur cette machine. Le défaut est signalé ([ollama/ollama, signalement 18392](https://github.com/ollama/ollama/issues/18392)) et, au 2026-11-30, la version 0.40.19 conservait ce réglage. Quand Ollama signale cet échec, l'ingestion redemande désormais le lot, avec des attentes croissantes (127 s au total) signalées à l'écran. L'exécution mesurée ci-dessus n'a rencontré aucune erreur : cette reprise n'est vérifiée que par les tests, avec un Ollama simulé.
 
 La commande est relançable : un article déjà indexé avec la même Révision, le même découpage (`RAG_PASSAGE_MAX_CHARS`, `RAG_PASSAGE_OVERLAP_CHARS`) et le même modèle d'embeddings n'est ni recalculé ni réécrit, et la commande dit « L'index n'a pas changé ». Une ingestion interrompue reprend où elle s'est arrêtée. Changer le modèle d'embeddings (`RAG_EMBEDDING_MODEL`) impose de réindexer avec `--reindexer` : le modèle et la dimension des vecteurs sont enregistrés dans la collection, et `indexer` refuse de les mélanger. Les textes (`data/`) et les index (volume Docker de Qdrant) ne sont pas versionnés.
 
@@ -129,7 +133,15 @@ uv run python -m rag_provence servir
 
 `servir` lance l'API et la page web (http://127.0.0.1:8000/). La page affiche la réponse au fil de l'eau (route `POST /ask/stream`, événements `fragment`, puis `final` avec les Sources citées et l'indicateur de refus, ou `error`). La route `POST /ask` renvoie la même réponse en une fois, et `/health` l'état des dépendances.
 
-Latence observée : de bout en bout, 25,9 s avec reranking pour un processus neuf (chargement du modèle compris) contre 6,5 s sans ; avec `servir`, il reste environ 8 s de reranking par question à 20 candidats. Pendant l'évaluation, une question prend environ 15,7 s reranker compris (865,8 s pour 55 questions).
+Latence d'une question de bout en bout, mesurée le 2026-11-30 sur la machine décrite plus haut (médiane, puis minimum et maximum) :
+
+| méthode | avec reranking | sans reranking |
+|---|---|---|
+| `servir`, jusqu'au premier fragment | 8,2 s (6,9 à 9,7) | 0,4 s (0,3 à 0,5) |
+| `servir`, jusqu'à la réponse complète | 8,7 s (7,5 à 10,2) | 0,9 s (0,5 à 1,4) |
+| `demander`, un processus neuf par question | 16,0 s (15,8 à 16,2) | 1,8 s (1,8 à 1,9) |
+
+Méthode : une seule série, modèles Ollama déjà chargés, durées vues du client. Pour `servir` (route `POST /ask/stream`), les 10 premières questions du Jeu d'évaluation ayant un Article de référence (Q01 à Q10), l'une après l'autre, après une question d'échauffement non comptée ; les refus sont comptés (2 sur 10 avec reranking, 3 sur 10 sans). Pour `demander`, la question Q03 du Jeu d'évaluation 5 fois après une exécution non comptée, du lancement à la sortie, chargement du reranker compris. Avec les anciennes adresses en `localhost`, les mêmes méthodes donnaient, avec reranking, 18,7 s avec `servir` et 26,4 s avec `demander`. Pendant l'évaluation, la recherche et le reranking prennent environ 7,2 s par question (398,4 s pour 55 questions).
 
 ### Reproduire l'évaluation
 
@@ -138,7 +150,7 @@ uv run python -m rag_provence evaluer
 uv run python -m rag_provence preparer-relecture --sortie eval/relecture-nouvelle.md
 ```
 
-`evaluer` écrit un fichier de résultats dans `eval/results/` (durée de la mesure de base : 1 031,6 s au total). `preparer-relecture` génère le fichier de la relecture de fidélité. Elle refuse d'écraser un fichier qui contient déjà des verdicts, ce qui est le cas de `eval/relecture-fidelite.md` : indiquer un autre chemin avec `--sortie`.
+`evaluer` écrit un fichier de résultats dans `eval/results/` (durée du 2026-11-30 : 437,8 s au total, contre 1 031,6 s le 2026-10-31, avant la correction des adresses). `preparer-relecture` génère le fichier de la relecture de fidélité. Elle refuse d'écraser un fichier qui contient déjà des verdicts, ce qui est le cas de `eval/relecture-fidelite.md` : indiquer un autre chemin avec `--sortie`.
 
 ### Tests
 
@@ -151,7 +163,7 @@ Les tests s'exécutent sans Docker, sans Ollama, sans GPU et sans réseau.
 
 ### Réglages
 
-Les réglages (modèles, tailles de Passages, nombre de candidats, etc.) ont des valeurs par défaut et se remplacent par des variables d'environnement préfixées par `RAG_` (par exemple `RAG_EMBEDDING_MODEL`). Voir `src/rag_provence/config.py`. `RAG_RERANKING_ENABLED=false` désactive le reranking, pour mesurer avant et après. `RAG_RETRIEVAL_CANDIDATES` (20) et `RAG_RERANKING_KEEP` (5) règlent le nombre de candidats et de Passages gardés.
+Les réglages (modèles, tailles de Passages, nombre de candidats, etc.) ont des valeurs par défaut et se remplacent par des variables d'environnement préfixées par `RAG_` (par exemple `RAG_EMBEDDING_MODEL`). Voir `src/rag_provence/config.py`. Ollama et Qdrant sont joints sur `127.0.0.1` ; pour d'autres adresses (`RAG_OLLAMA_URL`, `RAG_QDRANT_URL`), préférer une adresse IP à `localhost` sous Windows. `RAG_RERANKING_ENABLED=false` désactive le reranking, pour mesurer avant et après. `RAG_RETRIEVAL_CANDIDATES` (20) et `RAG_RERANKING_KEEP` (5) règlent le nombre de candidats et de Passages gardés.
 
 Le reranker tourne dans le processus Python, sur le processeur par défaut (`RAG_RERANKER_DEVICE=cpu`). Sous Windows, `uv sync` installe le PyTorch CPU de PyPI ; la mesure sur GPU n'a pas été faite.
 
@@ -170,12 +182,12 @@ Le reranker tourne dans le processus Python, sur le processeur par défaut (`RAG
 - **Article retrouvé, passage manquant.** Pour Q35, Q38, Q41, Q44, Q49 et Q53, un Article de référence figurait parmi les 5 Passages fournis sans que toute l'information demandée y soit : hit@k, mesuré au niveau de l'article, ne dit pas que la réponse est à la portée du modèle.
 - **Relecture par une seule personne.** Les verdicts viennent de l'auteur seul, sur un échantillon de 20 réponses : ils ne permettent pas de généraliser.
 - **Dérive des Révisions.** L'API d'extraits ne sert que la dernière Révision d'un article. Le Manifeste fige les identifiants, mais le texte reçu peut avoir changé depuis : le téléchargement signale ces cas (un article sur 4 037 a été ignoré pour cette raison). Les chiffres de ce README correspondent aux textes téléchargés le jour de la mesure.
-- **Latence du reranker.** Sur processeur, il faut environ 8 s pour réordonner 20 candidats, ce qui est lent pour une interface. Les leviers (moins de candidats, GPU, troncature des Passages) n'ont pas été mesurés.
+- **Latence du reranker.** Sur processeur, réordonner 20 candidats ajoute environ 8 s par question (médiane de 8,7 s avec reranking contre 0,9 s sans), ce qui est lent pour une interface. Les leviers (moins de candidats, GPU, troncature des Passages) n'ont pas été mesurés.
 - **Refus non calibré.** Aucun seuil de pertinence n'est appliqué (`min_relevance_score` vaut `None`) : le refus dépend du seul comportement du modèle. Sur les 5 Questions sans réponse de la mesure de base, les 5 ont reçu le refus attendu, et la relecture a relevé 4 refus parmi les 20 questions avec réponse : ces échantillons sont trop petits pour en tirer une règle.
 - **Questions Q15 et Q48.** Pour ces deux questions, la réponse attendue du jeu suit le texte de l'article de Wikipédia alors que l'auteur a des doutes sur l'exactitude de ce texte (une date pour Q15, l'identité d'un artiste pour Q48). Le jeu mesure la fidélité au Corpus, pas la vérité historique.
 - **Périmètre par catégories.** Le Corpus dépend de la hiérarchie des catégories de Wikipédia : des articles pertinents peuvent manquer et des articles hors sujet peuvent s'y glisser. Le périmètre est celui de la région administrative, pas de la Provence historique.
-- **Ingestion plus lente que prévu.** 126 min 25 s mesurées contre 10 à 60 minutes estimées avant la mesure, sans cause établie.
-- **Mesure limitée.** 55 questions, une seule paire d'exécutions, une seule machine ; les variantes d'embeddings et de reranker n'ont pas été mesurées ; hit@k est mesuré au niveau de l'article et non de la justesse de la réponse générée, qui relève de la relecture de fidélité.
+- **Connexions refusées à l'ingestion.** Sous Windows, une ingestion complète peut échouer par intermittence, un port TCP étant réutilisé trop tôt (voir « Télécharger le Corpus et l'indexer »). La reprise automatique n'a pas été déclenchée en conditions réelles et ne couvre ni les écritures dans Qdrant ni la connexion à Ollama ; si l'ingestion s'arrête, relancer `indexer` reprend là où elle en était (sans `--reindexer`, qui recommencerait tout).
+- **Mesure limitée.** 55 questions, une seule machine ; les variantes d'embeddings et de reranker n'ont pas été mesurées ; hit@k est mesuré au niveau de l'article et non de la justesse de la réponse générée, qui relève de la relecture de fidélité.
 
 ## Licences et attribution
 

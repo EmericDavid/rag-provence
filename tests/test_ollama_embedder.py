@@ -19,12 +19,20 @@ EMBEDDING_MODEL = "qwen3-embedding:0.6b"
 class FakeOllama:
     """Serveur Ollama simulé : enregistre les requêtes, répond avec un script."""
 
-    def __init__(self, response: httpx.Response | None = None) -> None:
+    def __init__(
+        self,
+        response: httpx.Response | None = None,
+        failures: list[httpx.Response] | None = None,
+    ) -> None:
         self.requests: list[httpx.Request] = []
         self._response = response
+        # Réponses d'erreur rendues d'abord, une par requête.
+        self._failures = list(failures or [])
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
+        if self._failures:
+            return self._failures.pop(0)
         if self._response is not None:
             return self._response
         body = json.loads(request.content)
@@ -138,3 +146,73 @@ def test_une_reponse_sans_le_bon_nombre_de_vecteurs_est_refusee() -> None:
 
     with pytest.raises(DependencyError):
         make_embedder(fake).embed_documents(["un", "deux"])
+
+
+# Erreur relevée pendant l'ingestion complète : Ollama n'a pas pu
+# joindre son propre processus d'inférence, Windows ayant réutilisé un port trop tôt.
+PORT_REUSE_ERROR = httpx.Response(
+    400,
+    json={
+        "error": 'health resp: Get "http://127.0.0.1:51388/health": dial tcp '
+        "127.0.0.1:51388: connectex: Only one usage of each socket address "
+        "(protocol/network address/port) is normally permitted."
+    },
+)
+
+
+def test_une_erreur_passagere_a_l_indexation_est_suivie_d_une_nouvelle_tentative(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    fake = FakeOllama(failures=[PORT_REUSE_ERROR])
+    waits: list[float] = []
+
+    vectors = make_embedder(fake, sleep=waits.append).embed_documents(["un"])
+
+    assert vectors == [[2.0, 1.0]]
+    assert [body["input"] for body in fake.bodies()] == [["un"], ["un"]]
+    assert len(waits) == 1
+    assert "Nouvelle tentative 1 sur" in caplog.text
+
+
+def test_une_erreur_qui_persiste_est_signalee_apres_plus_de_deux_minutes_d_attente() -> (
+    None
+):
+    fake = FakeOllama(PORT_REUSE_ERROR)
+    waits: list[float] = []
+
+    with pytest.raises(DependencyError, match="Only one usage"):
+        make_embedder(fake, sleep=waits.append).embed_documents(["un"])
+
+    # Plus long que le temps pendant lequel Windows retient un port fermé.
+    assert sum(waits) > 120
+    assert len(fake.requests) == len(waits) + 1
+
+
+def test_une_question_signale_l_erreur_sans_attendre() -> None:
+    fake = FakeOllama(PORT_REUSE_ERROR)
+    waits: list[float] = []
+
+    with pytest.raises(DependencyError):
+        make_embedder(fake, sleep=waits.append).embed_query("Question ?")
+
+    assert (len(fake.requests), waits) == (1, [])
+
+
+def test_un_modele_absent_n_est_pas_redemande_a_l_indexation() -> None:
+    fake = FakeOllama(httpx.Response(404, json={"error": "model not found"}))
+    waits: list[float] = []
+
+    with pytest.raises(DependencyError, match="ollama pull"):
+        make_embedder(fake, sleep=waits.append).embed_documents(["un"])
+
+    assert (len(fake.requests), waits) == (1, [])
+
+
+def test_une_autre_erreur_d_ollama_est_signalee_sans_attendre() -> None:
+    fake = FakeOllama(httpx.Response(500, json={"error": "model failed to load"}))
+    waits: list[float] = []
+
+    with pytest.raises(DependencyError, match="model failed to load"):
+        make_embedder(fake, sleep=waits.append).embed_documents(["un"])
+
+    assert (len(fake.requests), waits) == (1, [])

@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 import pytest
 
 from rag_provence.config import Settings, load_settings
@@ -98,6 +100,31 @@ def test_les_reglages_par_defaut_sont_coherents() -> None:
 
     assert 0 <= settings.passage_overlap_chars < settings.passage_max_chars
     assert 1 <= settings.reranking_keep <= settings.retrieval_candidates
+
+
+@pytest.mark.parametrize(
+    ("reglage", "port"), [("ollama_url", 11434), ("qdrant_url", 6333)]
+)
+def test_les_services_locaux_sont_joints_par_la_boucle_ipv4(
+    reglage: str, port: int
+) -> None:
+    # Sous Windows, « localhost » essaie d'abord ::1, où les services n'écoutent
+    # pas : chaque nouvelle connexion attend avant de passer à 127.0.0.1.
+    url = urlsplit(getattr(load_settings({}), reglage))
+
+    assert (url.hostname, url.port) == ("127.0.0.1", port)
+
+
+def test_une_variable_d_environnement_remplace_l_adresse_d_un_service() -> None:
+    settings = load_settings(
+        {
+            "RAG_OLLAMA_URL": "http://localhost:11500",
+            "RAG_QDRANT_URL": "http://qdrant.test:6334",
+        }
+    )
+
+    assert settings.ollama_url == "http://localhost:11500"
+    assert settings.qdrant_url == "http://qdrant.test:6334"
 
 
 def test_les_reglages_sont_immuables() -> None:

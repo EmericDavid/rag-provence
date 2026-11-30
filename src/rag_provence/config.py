@@ -61,9 +61,11 @@ class Settings:
     # Jamais écrit dans le dépôt : à fournir par RAG_WIKIMEDIA_CONTACT.
     wikimedia_contact: str = ""
 
-    # Services locaux.
-    ollama_url: str = "http://localhost:11434"
-    qdrant_url: str = "http://localhost:6333"
+    # Services locaux, joints par l'adresse de boucle IPv4. Ils n'écoutent que sur
+    # celle-ci, et sous Windows « localhost » essaie d'abord ::1 : chaque nouvelle
+    # connexion attendait environ 2 s avant de passer à 127.0.0.1.
+    ollama_url: str = "http://127.0.0.1:11434"
+    qdrant_url: str = "http://127.0.0.1:6333"
     qdrant_collection: str = "passages"
 
     def __post_init__(self) -> None:

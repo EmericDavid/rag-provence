@@ -7,8 +7,8 @@
     vérifie les dépendances, lance le serveur et ouvre la page dans le navigateur.
     Ctrl+C arrête le serveur. Ollama et Qdrant restent démarrés.
 
-    Le téléchargement du Corpus et son indexation (environ deux heures) ne sont pas
-    lancés par ce script : voir le README.
+    Le téléchargement du Corpus et son indexation ne sont pas lancés par ce script :
+    voir le README.
 
 .PARAMETER Installer
     Télécharge d'abord les modèles Ollama et le reranker.
@@ -157,7 +157,7 @@ function Start-Demo {
     if ($LASTEXITCODE -ne 0) {
         Write-Host ''
         Write-Host 'Modèle ou reranker manquant : .\demarrer.ps1 -Installer'
-        Write-Host 'Collection absente : téléchargez le Corpus puis indexez-le (environ deux heures) :'
+        Write-Host 'Collection absente : téléchargez le Corpus puis indexez-le :'
         Write-Host '  $env:RAG_WIKIMEDIA_CONTACT = "votre-contact"'
         Write-Host '  uv run python -m rag_provence.corpus telecharger --manifeste corpus/manifeste.json'
         Write-Host '  uv run python -m rag_provence indexer --manifeste corpus/manifeste.json'

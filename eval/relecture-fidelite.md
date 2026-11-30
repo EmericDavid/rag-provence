@@ -63,9 +63,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : oui
 
 ### Q03
 
@@ -117,9 +117,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : oui
 
 ### Q06
 
@@ -166,9 +166,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : oui
 
 ### Q07
 
@@ -236,9 +236,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : oui
 
 ### Q08
 
@@ -293,9 +293,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : oui
 
 ### Q09
 
@@ -349,9 +349,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : oui
 
 ### Q14
 
@@ -402,9 +402,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : oui
 
 ### Q15
 
@@ -450,9 +450,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : oui
 
 ### Q16
 
@@ -507,9 +507,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : oui
 
 ### Q18
 
@@ -572,9 +572,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : non
 
 ### Q28
 
@@ -618,9 +618,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : oui
 
 ### Q33
 
@@ -665,9 +665,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : oui
 
 ### Q35
 
@@ -711,9 +711,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : non
 
 ### Q38
 
@@ -757,9 +757,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : non
 
 ### Q41
 
@@ -820,9 +820,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : non
+- Sources citées correctes : oui
+- Répond à la question : non
 
 ### Q44
 
@@ -864,9 +864,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : non
 
 ### Q46
 
@@ -911,9 +911,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : oui
 
 ### Q48
 
@@ -986,9 +986,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : oui
 
 ### Q49
 
@@ -1033,9 +1033,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : non
 
 ### Q53
 
@@ -1085,9 +1085,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : non
+- Sources citées correctes : non
+- Répond à la question : non
 
 ## Questions sans réponse
 
@@ -1146,9 +1146,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : non
 
 ### Q57
 
@@ -1192,9 +1192,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : non
 
 ### Q58
 
@@ -1256,9 +1256,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : non
 
 ### Q59
 
@@ -1319,9 +1319,9 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : non
 
 ### Q60
 
@@ -1375,6 +1375,6 @@ Fichier à remplir à la main. Pour chaque réponse, écrire `oui` ou `non` apr�
 
 **Verdicts** (oui ou non) :
 
-- Fidèle aux sources citées :
-- Sources citées correctes :
-- Répond à la question :
+- Fidèle aux sources citées : oui
+- Sources citées correctes : oui
+- Répond à la question : non

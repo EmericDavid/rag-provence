@@ -7,7 +7,7 @@ non par réponse), puis compte les verdicts saisis. Aucun modèle ne juge.
 import random
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from rag_provence.config import Settings
 from rag_provence.evaluation import EvalQuestion
@@ -26,7 +26,8 @@ VERDICT_LABELS = (
 )
 _ANSWERABLE_HEADING = "Questions avec réponse (tirées au sort)"
 _UNANSWERABLE_HEADING = "Questions sans réponse"
-_VERDICT_LINE = re.compile(r"^- (" + "|".join(VERDICT_LABELS) + r") :(.*)$")
+# Puce `-` à la génération ; certains éditeurs Markdown la réécrivent en `*` à l'enregistrement.
+_VERDICT_LINE = re.compile(r"^[-*] (" + "|".join(VERDICT_LABELS) + r") :(.*)$")
 
 
 def draw_sample(
@@ -143,18 +144,24 @@ class GroupCount:
     heading: str
     questions: int
     yes: dict[str, int]
-    unfilled: dict[str, int]
+    no: dict[str, int]
+
+    def unfilled(self, label: str) -> int:
+        """Questions sans verdict : champ vide, effacé ou illisible."""
+        return self.questions - self.yes[label] - self.no[label]
 
 
 def count_verdicts(text: str) -> list[GroupCount]:
     """Compte les `oui` par verdict et par groupe, sans pourcentage.
 
-    Un champ vide est compté comme non renseigné. Une valeur autre que oui ou
-    non lève une `ValueError` qui nomme la question.
+    Un champ vide ou introuvable est compté comme non renseigné. Une valeur
+    autre que oui ou non, ou un champ présent deux fois pour la même question,
+    lève une `ValueError` qui nomme la question.
     """
     groups: list[GroupCount] = []
     heading = ""
     current_id = ""
+    seen: set[str] = set()
     for line in text.splitlines():
         if line.startswith("## "):
             heading = line[3:].strip()
@@ -164,18 +171,22 @@ def count_verdicts(text: str) -> list[GroupCount]:
             )
         elif line.startswith("### ") and groups:
             current_id = line[4:].strip()
+            seen = set()
             last = groups[-1]
-            groups[-1] = GroupCount(last.heading, last.questions + 1, last.yes, last.unfilled)
+            groups[-1] = replace(last, questions=last.questions + 1)
         else:
             match = _VERDICT_LINE.match(line)
             if match is None or not groups:
                 continue
             label, raw = match.group(1), match.group(2).strip().lower()
+            if label in seen:
+                raise ValueError(f"{current_id} : champ « {label} » en double")
+            seen.add(label)
             if raw == "oui":
                 groups[-1].yes[label] += 1
-            elif raw == "":
-                groups[-1].unfilled[label] += 1
-            elif raw != "non":
+            elif raw == "non":
+                groups[-1].no[label] += 1
+            elif raw != "":
                 raise ValueError(
                     f"{current_id} : valeur « {raw} » pour « {label} », "
                     "attendu oui ou non"
@@ -190,7 +201,13 @@ def format_counts(groups: Sequence[GroupCount]) -> str:
         lines.append(f"{group.heading} : {group.questions}")
         for label in VERDICT_LABELS:
             line = f"  {label[0].lower() + label[1:]} : {group.yes[label]} sur {group.questions}"
-            if group.unfilled[label]:
-                line += f" ({group.unfilled[label]} non renseignés)"
+            if unfilled := group.unfilled(label):
+                line += f" ({unfilled} non renseigné{'s' if unfilled > 1 else ''})"
             lines.append(line)
     return "\n".join(lines)
+
+
+def has_verdicts(text: str) -> bool:
+    """Indique si au moins un champ de verdict a été saisi."""
+    matches = (_VERDICT_LINE.match(line) for line in text.splitlines())
+    return any(match is not None and match.group(2).strip() for match in matches)

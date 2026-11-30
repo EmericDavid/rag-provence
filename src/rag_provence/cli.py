@@ -38,6 +38,7 @@ from rag_provence.fidelity import (
     build_review,
     count_verdicts,
     format_counts,
+    has_verdicts,
 )
 from rag_provence.health import HealthChecker
 from rag_provence.ingestion import (
@@ -318,6 +319,11 @@ def _prepare_review(
     args: argparse.Namespace,
     transport: httpx.BaseTransport | None,
 ) -> int:
+    # Les verdicts saisis à la main ne se régénèrent pas : refuser avant toute génération.
+    if args.sortie.is_file() and has_verdicts(args.sortie.read_text(encoding="utf-8")):
+        raise ValueError(
+            f"{args.sortie} contient déjà des verdicts : indiquer un autre fichier avec --sortie"
+        )
     questions = load_evaluation_set(args.questions)
     text = build_review(
         rag,

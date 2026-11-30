@@ -65,15 +65,27 @@ Les modèles sont identifiés dans le fichier de résultats par leur empreinte O
 
 ## Relecture manuelle de fidélité
 
-À compléter après la relecture. La relecture porte sur 20 questions avec réponse tirées à graine fixe (42) et sur les 5 Questions sans réponse. Pour chaque réponse, l'auteur renseigne trois verdicts, oui ou non : fidèle aux sources citées, sources citées correctes, répond à la question. Le fichier à remplir est `eval/relecture-fidelite.md` ; il est généré et pas encore rempli.
+La relecture porte sur 20 questions avec réponse tirées à graine fixe (42) et sur les 5 Questions sans réponse, avec les réponses générées le 2026-10-31 (température 0, graine 42). Pour chaque réponse, l'auteur a saisi trois verdicts, oui ou non. Aucun modèle ne juge. Le fichier rempli est `eval/relecture-fidelite.md`.
 
-Les comptes bruts (par exemple « n sur 20 »), sans pourcentage, seront obtenus avec :
+Nombre de « oui » :
+
+| verdict | 20 questions avec réponse | 5 Questions sans réponse |
+|---|---|---|
+| fidèle aux sources citées | 18 sur 20 | 5 sur 5 |
+| sources citées correctes | 19 sur 20 | 5 sur 5 |
+| répond à la question | 13 sur 20 | 0 sur 5 |
+
+Lecture du tableau :
+
+- Les 5 Questions sans réponse ont reçu le refus attendu : « 0 sur 5 » à « répond à la question » est donc le comportement voulu.
+- Sur les 20 questions avec réponse, 4 ont reçu un refus (Q18, Q35, Q38, Q49). Ces refus, sans Source citée, ont été jugés « oui » sur les deux premiers verdicts : ils comptent dans les « 18 sur 20 » et « 19 sur 20 ».
+- Les 7 réponses jugées « non » à « répond à la question » sont décrites dans les limites ci-dessous.
+
+Les comptes sont obtenus avec :
 
 ```bash
 uv run python -m rag_provence compter-relecture eval/relecture-fidelite.md
 ```
-
-Aucun compte n'est donné ici tant que la relecture n'est pas faite. Les cas d'échec qu'elle révélera seront ajoutés aux limites ci-dessous.
 
 ## Reproduire
 
@@ -123,10 +135,10 @@ Latence observée : de bout en bout, 25,9 s avec reranking pour un processus neu
 
 ```bash
 uv run python -m rag_provence evaluer
-uv run python -m rag_provence preparer-relecture
+uv run python -m rag_provence preparer-relecture --sortie eval/relecture-nouvelle.md
 ```
 
-`evaluer` écrit un fichier de résultats dans `eval/results/` (durée de la mesure de base : 1 031,6 s au total). `preparer-relecture` génère le fichier de la relecture de fidélité.
+`evaluer` écrit un fichier de résultats dans `eval/results/` (durée de la mesure de base : 1 031,6 s au total). `preparer-relecture` génère le fichier de la relecture de fidélité. Elle refuse d'écraser un fichier qui contient déjà des verdicts, ce qui est le cas de `eval/relecture-fidelite.md` : indiquer un autre chemin avec `--sortie`.
 
 ### Tests
 
@@ -147,13 +159,23 @@ Le reranker tourne dans le processus Python, sur le processeur par défaut (`RAG
 
 ## Limites connues
 
+- **Échecs relevés à la relecture manuelle.** Dans les 7 cas ci-dessous, au moins une des phrases justificatives notées dans le Jeu d'évaluation ne figurait pas dans les 5 Passages fournis au modèle :
+  - Q18 (oiseaux recensés en 2008) : refus, l'Article de référence n'étant pas parmi les 20 candidats.
+  - Q35 (siège d'une intercommunalité) : refus, l'Article de référence étant fourni mais pas le Passage qui donne le siège.
+  - Q38 (nom provençal d'un cercle villageois et occupations du soir) : refus complet, alors que les Passages fournis donnaient les occupations mais pas le nom.
+  - Q41 (cimetière d'Avignon) : réponse partielle, la surface est donnée mais pas l'inhumation demandée, la ligne qui la mentionne n'étant pas dans les Passages fournis ; jugée non fidèle, car la réponse nomme un écrivain qu'aucun de ces Passages ne cite.
+  - Q44 (carrières proches des Baux-de-Provence) : réponse partielle, le cinéaste est donné mais pas la société gestionnaire.
+  - Q49 (antériorité de deux communautés de communes) : refus, les Passages fournis donnant la date de création d'une seule des deux.
+  - Q53 (comparaison de deux canaux) : jugée non fidèle, et seul cas aux sources jugées incorrectes ; le modèle compare avec un autre canal que celui visé, affirme un résultat puis son contraire et ajoute une phrase de refus.
+- **Article retrouvé, passage manquant.** Pour Q35, Q38, Q41, Q44, Q49 et Q53, un Article de référence figurait parmi les 5 Passages fournis sans que toute l'information demandée y soit : hit@k, mesuré au niveau de l'article, ne dit pas que la réponse est à la portée du modèle.
+- **Relecture par une seule personne.** Les verdicts viennent de l'auteur seul, sur un échantillon de 20 réponses : ils ne permettent pas de généraliser.
 - **Dérive des Révisions.** L'API d'extraits ne sert que la dernière Révision d'un article. Le Manifeste fige les identifiants, mais le texte reçu peut avoir changé depuis : le téléchargement signale ces cas (un article sur 4 037 a été ignoré pour cette raison). Les chiffres de ce README correspondent aux textes téléchargés le jour de la mesure.
 - **Latence du reranker.** Sur processeur, il faut environ 8 s pour réordonner 20 candidats, ce qui est lent pour une interface. Les leviers (moins de candidats, GPU, troncature des Passages) n'ont pas été mesurés.
-- **Refus non calibré.** Aucun seuil de pertinence n'est appliqué (`min_relevance_score` vaut `None`) : le refus dépend du seul comportement du modèle. Sur les 5 Questions sans réponse de la mesure de base, les 5 ont reçu le refus attendu, mais c'est un échantillon trop petit pour en tirer une règle, et la relecture manuelle n'est pas encore faite.
+- **Refus non calibré.** Aucun seuil de pertinence n'est appliqué (`min_relevance_score` vaut `None`) : le refus dépend du seul comportement du modèle. Sur les 5 Questions sans réponse de la mesure de base, les 5 ont reçu le refus attendu, et la relecture a relevé 4 refus parmi les 20 questions avec réponse : ces échantillons sont trop petits pour en tirer une règle.
 - **Questions Q15 et Q48.** Pour ces deux questions, la réponse attendue du jeu suit le texte de l'article de Wikipédia alors que l'auteur a des doutes sur l'exactitude de ce texte (une date pour Q15, l'identité d'un artiste pour Q48). Le jeu mesure la fidélité au Corpus, pas la vérité historique.
 - **Périmètre par catégories.** Le Corpus dépend de la hiérarchie des catégories de Wikipédia : des articles pertinents peuvent manquer et des articles hors sujet peuvent s'y glisser. Le périmètre est celui de la région administrative, pas de la Provence historique.
 - **Ingestion plus lente que prévu.** 126 min 25 s mesurées contre 10 à 60 minutes estimées avant la mesure, sans cause établie.
-- **Mesure limitée.** 55 questions, une seule paire d'exécutions, une seule machine ; les variantes d'embeddings et de reranker n'ont pas été mesurées ; hit@k est mesuré au niveau de l'article et non de la justesse de la réponse générée, qui relève de la relecture de fidélité à compléter.
+- **Mesure limitée.** 55 questions, une seule paire d'exécutions, une seule machine ; les variantes d'embeddings et de reranker n'ont pas été mesurées ; hit@k est mesuré au niveau de l'article et non de la justesse de la réponse générée, qui relève de la relecture de fidélité.
 
 ## Licences et attribution
 

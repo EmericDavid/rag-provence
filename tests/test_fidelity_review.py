@@ -1,6 +1,7 @@
 """Relecture de fidélité : seam 1, doublures déterministes."""
 
 import json
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -234,6 +235,90 @@ def test_les_champs_non_remplis_sont_signales_et_ne_comptent_pas_comme_oui(
     assert code == 0
     assert "0 sur 3" in out
     assert "non renseigné" in out
+
+
+def count_filled(tmp_path: Path, edit: Callable[[str], str]) -> int:
+    """Remplit tout à « oui », applique la retouche, puis lance le comptage."""
+    rag, _ = make_rag()
+    text = prepare(tmp_path, rag)
+    filled = fill(text, {qid: ("oui", "oui", "oui") for qid in sections(text)})
+    path = tmp_path / "retouche.md"
+    path.write_text(edit(filled), encoding="utf-8")
+    return main(["compter-relecture", str(path)])
+
+
+def test_les_puces_reecrites_par_un_editeur_markdown_sont_comptees(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = count_filled(tmp_path, lambda text: text.replace("\n- ", "\n* "))
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "fidèle aux sources citées : 3 sur 3" in out
+    assert "non renseigné" not in out
+
+
+def test_un_champ_de_verdict_introuvable_est_signale_non_renseigne(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = count_filled(
+        tmp_path, lambda text: text.replace("- Répond à la question : oui", "", 1)
+    )
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "répond à la question : 2 sur 3 (1 non renseigné)" in out
+
+
+def test_un_champ_de_verdict_en_double_est_refuse(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    line = "- Répond à la question : oui"
+
+    code = count_filled(
+        tmp_path, lambda text: text.replace(line, f"{line}\n{line}", 1)
+    )
+
+    captured = capsys.readouterr()
+    assert code == 1
+    assert "en double" in captured.err
+    assert "sur 3" not in captured.out
+
+
+@pytest.mark.parametrize("bullet", ["-", "*"])
+def test_un_fichier_deja_rempli_n_est_pas_ecrase(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], bullet: str
+) -> None:
+    rag, _ = make_rag()
+    text = prepare(tmp_path, rag)
+    filled = fill(text, {sections(text)[0]: ("oui", "", "")}).replace(
+        "\n- ", f"\n{bullet} "
+    )
+    path = tmp_path / "relecture.md"
+    path.write_text(filled, encoding="utf-8")
+
+    code = main(
+        [
+            "preparer-relecture",
+            "--questions", str(tmp_path / "q.json"),
+            "--sortie", str(path),
+            "--taille", "3",
+        ],
+        settings=rag.settings,
+        rag=rag,
+    )
+
+    assert code == 1
+    assert "--sortie" in capsys.readouterr().err
+    assert path.read_text(encoding="utf-8") == filled
+
+
+def test_un_fichier_encore_vide_peut_etre_regenere(tmp_path: Path) -> None:
+    rag, _ = make_rag()
+
+    first = prepare(tmp_path, rag)
+
+    assert prepare(tmp_path, rag) == first
 
 
 def test_une_valeur_autre_que_oui_ou_non_est_refusee(

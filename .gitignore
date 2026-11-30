@@ -13,7 +13,9 @@ __pycache__/
 # Index et caches de modèles : jamais versionnés. Les textes du Corpus (data/)
 # et le Manifeste le sont : ils ne doivent pas vivre dans ces dossiers.
 /index/
-/data-autre/
 /.cache/
 /demo/
 *.log
+
+# Autres textes obtenus d'après le README : non versionnés.
+/data-autre/

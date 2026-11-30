@@ -139,6 +139,7 @@ def test_le_fichier_consigne_reglages_versions_date_et_taille_du_corpus(
     assert result["reglages"]["passage_max_chars"] == 1500
     assert result["reglages"]["llm_temperature"] == 0.0
     assert result["reglages"]["llm_seed"] == 42
+    assert result["reglages"]["recherche"] == "exacte"
     assert result["modeles"]["llm"] == {"nom": "ministral-3:8b", "digest": "digest-llm"}
     assert result["modeles"]["embeddings"]["digest"] == "digest-emb"
     assert result["modeles"]["reranker"]["revision"] == "abc123"

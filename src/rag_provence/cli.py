@@ -2,7 +2,7 @@
 
     python -m rag_provence verifier              # état d'Ollama, des modèles et de Qdrant
     python -m rag_provence indexer [--manifeste M] [--reindexer]
-                                                 # indexe les articles téléchargés dans Qdrant
+                                                 # indexe dans Qdrant les textes de data/
                                                  # (relançable : rien n'est recalculé si déjà indexé)
     python -m rag_provence demander "question"   # pose une question, affiche les Sources citées
     python -m rag_provence servir                # lance l'API web
@@ -100,7 +100,7 @@ def _parser() -> argparse.ArgumentParser:
     )
 
     index = commands.add_parser(
-        "indexer", help="indexer dans Qdrant les articles téléchargés"
+        "indexer", help="indexer dans Qdrant les textes d'un dossier de données"
     )
     index.add_argument("--donnees", type=Path, default=DEFAULT_DATA_DIR)
     index.add_argument(
@@ -108,7 +108,7 @@ def _parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help="n'indexer que les articles de ce Manifeste, à la Révision listée, et "
-        "signaler ceux dont le texte manque (par défaut : tous les textes téléchargés)",
+        "signaler ceux dont le texte manque (par défaut : tous les textes du dossier)",
     )
     index.add_argument(
         "--reindexer",
@@ -187,8 +187,8 @@ def _index(rag: Rag, args: argparse.Namespace) -> int:
         articles = selection.articles
         if not articles:
             raise ValueError(
-                f"aucun texte téléchargé ne correspond au Manifeste {args.manifeste} : "
-                "lancez `python -m rag_provence.corpus telecharger`."
+                f"aucun texte de {args.donnees} ne correspond au Manifeste "
+                f"{args.manifeste} : lancez `python -m rag_provence.corpus telecharger`."
             )
 
     printer = _ProgressPrinter()
@@ -225,8 +225,8 @@ class _ProgressPrinter:
 
 def _report_manifest_gaps(selection: ManifestSelection) -> None:
     for label, titles in (
-        ("sans texte téléchargé", selection.not_downloaded),
-        ("téléchargés dans une autre Révision que celle du Manifeste", selection.other_revision),
+        ("sans texte", selection.not_downloaded),
+        ("dont le texte est d'une autre Révision que celle du Manifeste", selection.other_revision),
     ):
         if not titles:
             continue
@@ -240,7 +240,7 @@ def _report_manifest_gaps(selection: ManifestSelection) -> None:
         )
     if selection.outside_manifest:
         print(
-            f"{selection.outside_manifest} textes téléchargés hors Manifeste (ignorés)."
+            f"{selection.outside_manifest} textes hors Manifeste (ignorés)."
         )
 
 

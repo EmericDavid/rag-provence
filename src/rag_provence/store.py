@@ -37,6 +37,10 @@ def create_server_client(url: str) -> QdrantClient:
 _MODEL_KEY = "embedding_model"
 _DIMENSION_KEY = "embedding_dimension"
 
+# Mode de recherche de `PassageStore.search`, consigné dans les résultats
+# d'évaluation.
+SEARCH_MODE = "exacte"
+
 # Points lus par page de parcours de la collection : valeur de départ.
 _SCROLL_PAGE_SIZE = 1000
 

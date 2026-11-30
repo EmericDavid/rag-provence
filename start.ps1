@@ -115,7 +115,7 @@ function Start-Demo {
 
     # Adresses des services et noms des modèles : ceux des réglages du projet,
     # variables RAG_ comprises.
-    $reglages = uv run python -c 'import dataclasses, json; from rag_provence.config import load_settings; print(json.dumps(dataclasses.asdict(load_settings())))' | ConvertFrom-Json
+    $reglages = uv run python -c 'import dataclasses, json, sys; sys.excepthook = lambda kind, error, trace: print(error, file=sys.stderr); from rag_provence.config import load_settings; print(json.dumps(dataclasses.asdict(load_settings())))' | ConvertFrom-Json
     Assert-Succes 'lecture des réglages'
     $UrlOllama = $reglages.ollama_url.TrimEnd('/') + '/api/tags'
     $UrlQdrant = $reglages.qdrant_url.TrimEnd('/') + '/collections'

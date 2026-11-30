@@ -29,6 +29,8 @@ packages = ["src/rag_provence"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Le Qdrant en mémoire des tests est toujours exact et le signale.
+filterwarnings = ["ignore:Local mode performs exact:UserWarning"]
 
 [tool.mypy]
 strict = true

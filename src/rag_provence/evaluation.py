@@ -22,6 +22,7 @@ from rag_provence.metrics import QuestionResult, hit_at_k, mean_reciprocal_rank
 from rag_provence.passages import Passage
 from rag_provence.pipeline import Rag
 from rag_provence.reranker import hugging_face_cache_dir
+from rag_provence.store import SEARCH_MODE
 
 # Valeurs de k mesurées. Les k supérieurs au nombre de candidats sont omis.
 HIT_KS = (1, 3, 5, 10, 20)
@@ -193,7 +194,8 @@ def evaluate(
             "sans_reponse": len(unanswerable),
         },
         "corpus": {"articles": articles, "passages": passages},
-        "reglages": {
+        "reglages": {"recherche": SEARCH_MODE}
+        | {
             key: value
             for key, value in asdict(settings).items()
             if key

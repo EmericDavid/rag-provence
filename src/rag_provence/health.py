@@ -146,8 +146,8 @@ class HealthChecker:
                 return DependencyStatus(
                     name,
                     False,
-                    "collection absente : lancez `python -m rag_provence indexer` "
-                    "pour indexer les articles téléchargés.",
+                    "collection absente : lancez `python -m rag_provence indexer "
+                    "--manifeste corpus/manifeste.json` pour indexer les textes de data/.",
                 )
             response.raise_for_status()
             result: dict[str, Any] = response.json()["result"]

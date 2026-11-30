@@ -10,7 +10,7 @@ La méthode d'évaluation et les résultats mesurés sont détaillés plus bas.
 
 Le Corpus regroupe les articles de Wikipédia FR rattachés, par les catégories, à la région administrative Provence-Alpes-Côte d'Azur. Ce n'est pas la Provence historique : Nice et les Alpes-Maritimes en font partie. Le Manifeste versionné (`corpus/manifeste.json`) fige la liste : titre, identifiant de page et identifiant de Révision de chaque article. Il compte 4 037 articles (parcours des catégories à la profondeur 2, sans les articles de type Liste). 4 036 textes ont été téléchargés et indexés, car la Révision de « Terre cuite provençale » avait changé entre la construction du Manifeste et le téléchargement. L'index contient 33 892 Passages.
 
-Le texte des articles et les index ne sont pas versionnés.
+Les textes de ces 4 036 articles sont fournis dans `data/` : l'installation n'a rien à télécharger depuis Wikipédia. Les index ne sont pas versionnés.
 
 ## Architecture
 
@@ -120,7 +120,7 @@ uv run hf download BAAI/bge-reranker-v2-m3
 
 ### 4. Démarrer Qdrant
 
-Docker Desktop doit être démarré.
+Docker Desktop doit être démarré, et le port 6333 libre : un autre Qdrant, dont celui d'un second clone de ce dépôt, s'arrête avec `docker compose stop` dans son dossier.
 
 ```powershell
 docker compose up -d
@@ -129,38 +129,29 @@ uv run python -m rag_provence verifier
 
 À ce stade, `verifier` signale une seule chose manquante : la collection, créée par l'ingestion.
 
-### 5. Télécharger le Corpus
+### 5. Indexer le Corpus
 
-Wikimedia exige un contact dans le User-Agent : une adresse e-mail ou une URL, fournie par la personne qui installe, passée par l'environnement et jamais écrite dans un fichier du dépôt. Remplacer `votre-contact` :
-
-```powershell
-$env:RAG_WIKIMEDIA_CONTACT = "votre-contact"
-uv run python -m rag_provence.corpus telecharger --manifeste corpus/manifeste.json
-```
-
-Le Manifeste est déjà dans le dépôt : sauf pour le refaire (`corpus construire`), il n'y a pas à parcourir les catégories. La construction d'un Manifeste de cette taille demande environ 2 500 requêtes à l'API, soit environ 15 minutes d'après une mesure faite pendant la préparation du projet. La commande de téléchargement est relançable : les textes déjà présents ne sont pas redemandés.
-
-### 6. Indexer le Corpus
+Les textes sont déjà dans `data/` : aucun téléchargement depuis Wikipédia n'est nécessaire.
 
 ```powershell
 uv run python -m rag_provence indexer --manifeste corpus/manifeste.json
 ```
 
-`indexer` lit le Manifeste et les textes téléchargés (`data/`), découpe chaque article par sections, embedde les Passages par lots (`RAG_EMBEDDING_BATCH_SIZE`, 32 par défaut) et les écrit dans Qdrant. Sur le Corpus complet : 4 036 articles, 33 892 Passages, **7 min 11 s**, soit environ 13 ms par Passage (une exécution avec `--reindexer`, 2026-11-30).
+`indexer` lit le Manifeste et les textes (`data/`), découpe chaque article par sections, embedde les Passages par lots (`RAG_EMBEDDING_BATCH_SIZE`, 32 par défaut) et les écrit dans Qdrant. Sur le Corpus complet : 4 036 articles, 33 892 Passages, **7 min 11 s**, soit environ 13 ms par Passage (une exécution avec `--reindexer`, 2026-11-30).
 
 Une exécution du 2026-10-31 avait demandé 126 min 25 s. La cause : les adresses par défaut des services employaient `localhost`, que Windows résout d'abord en `::1`, alors que Qdrant et Ollama n'écoutent ici que sur `127.0.0.1`. Chaque nouvelle connexion attendait environ 2 s le refus sur `::1`. Le client Python de Qdrant ne réutilise pas les connexions vers un hôte local, donc chacune de ses requêtes payait ce délai, trois fois par lot ; pendant cette attente, la connexion à Ollama expirait (5 s d'inactivité) et se rouvrait avec le même délai. Le journal d'Ollama montre 838 pauses d'au moins 4 s (médiane 8,3 s) pour 838 lots, et des requêtes d'embeddings occupant 9 % de la durée ; le 2026-11-30, aucune pause de ce type et 89 %. La recherche des 20 candidats (trois requêtes à Qdrant, vecteur fixe sans calcul d'embedding) est passée de 6,18 s à 0,022 s (médianes de 10 exécutions). Les réglages par défaut emploient désormais `127.0.0.1`.
 
 Sans ce délai, un autre problème est apparu : une première réindexation du 2026-11-30 s'est arrêtée après 205 articles. Windows a refusé à Ollama une connexion vers son propre processus d'inférence, le port choisi venant d'être utilisé (événement TCP/IP 4227 à l'instant de l'erreur). Ollama désactive la réutilisation des connexions vers ce processus : d'après le code de la version 0.40.13, chaque Passage en ouvre trois (découpage en jetons, état du processus, calcul), et chaque connexion fermée reste retenue 120 s sur cette machine. Le défaut est signalé ([ollama/ollama, signalement 18392](https://github.com/ollama/ollama/issues/18392)) et, au 2026-11-30, la version 0.40.19 conservait ce réglage. Quand Ollama signale cet échec, l'ingestion redemande désormais le lot, avec des attentes croissantes (127 s au total) signalées à l'écran. L'exécution mesurée ci-dessus n'a rencontré aucune erreur : cette reprise n'est vérifiée que par les tests, avec un Ollama simulé.
 
-La commande est relançable : un article déjà indexé avec la même Révision, le même découpage (`RAG_PASSAGE_MAX_CHARS`, `RAG_PASSAGE_OVERLAP_CHARS`) et le même modèle d'embeddings n'est ni recalculé ni réécrit, et la commande dit « L'index n'a pas changé ». Une ingestion interrompue reprend où elle s'est arrêtée. Changer le modèle d'embeddings (`RAG_EMBEDDING_MODEL`) impose de réindexer avec `--reindexer` : le modèle et la dimension des vecteurs sont enregistrés dans la collection, et `indexer` refuse de les mélanger. Les textes (`data/`) et les index (volume Docker de Qdrant) ne sont pas versionnés.
+La commande est relançable : un article déjà indexé avec la même Révision, le même découpage (`RAG_PASSAGE_MAX_CHARS`, `RAG_PASSAGE_OVERLAP_CHARS`) et le même modèle d'embeddings n'est ni recalculé ni réécrit, et la commande dit « L'index n'a pas changé ». Une ingestion interrompue reprend où elle s'est arrêtée. Changer le modèle d'embeddings (`RAG_EMBEDDING_MODEL`) impose de réindexer avec `--reindexer` : le modèle et la dimension des vecteurs sont enregistrés dans la collection, et `indexer` refuse de les mélanger. Les index (volume Docker de Qdrant) ne sont pas versionnés.
 
-### 7. Poser une question
+### 6. Poser une question
 
 ```powershell
 uv run python -m rag_provence demander "Pourquoi les papes se sont-ils installés à Avignon ?"
 ```
 
-### 8. Ouvrir la page web
+### 7. Ouvrir la page web
 
 ```powershell
 uv run python -m rag_provence servir
@@ -186,7 +177,26 @@ Une fois l'installation faite, `start.ps1` démarre la démonstration en une com
 .\start.ps1
 ```
 
-Le script synchronise l'environnement Python, démarre Ollama, Docker Desktop et Qdrant s'ils ne tournent pas, lance la vérification, puis le serveur, et ouvre la page dans le navigateur. Ctrl+C arrête le serveur ; Ollama et Qdrant restent démarrés. Il ne télécharge pas le Corpus et ne l'indexe pas (étapes 5 et 6). Options : `-Installer` (télécharge d'abord les modèles et le reranker), `-Port 8080`, `-SansNavigateur`.
+Le script synchronise l'environnement Python, démarre Ollama, Docker Desktop et Qdrant s'ils ne tournent pas, lance la vérification, puis le serveur, et ouvre la page dans le navigateur. Ctrl+C arrête le serveur ; Ollama et Qdrant restent démarrés. Il n'indexe pas le Corpus (étape 5). Options : `-Installer` (télécharge d'abord les modèles et le reranker), `-Port 8080`, `-SansNavigateur`.
+
+Si PowerShell refuse d'exécuter le script (stratégie d'exécution `Restricted`, celle d'un Windows client non configuré), cette commande l'autorise pour ce seul lancement, sans modifier de réglage :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start.ps1
+```
+
+### Obtenir d'autres textes (facultatif)
+
+Pour un autre périmètre, `corpus construire` écrit un nouveau Manifeste depuis une catégorie, `corpus telecharger` récupère les textes, puis `indexer` les indexe. Wikimedia exige un contact dans le User-Agent : une adresse e-mail ou une URL, fournie par la personne qui installe, passée par l'environnement et jamais écrite dans un fichier du dépôt. Remplacer `votre-contact` et la catégorie :
+
+```powershell
+$env:RAG_WIKIMEDIA_CONTACT = "votre-contact"
+uv run python -m rag_provence.corpus construire --racine "Catégorie:Fontaine-de-Vaucluse" --manifeste data-autre/manifeste.json
+uv run python -m rag_provence.corpus telecharger --manifeste data-autre/manifeste.json --donnees data-autre
+uv run python -m rag_provence indexer --manifeste data-autre/manifeste.json --donnees data-autre --reindexer
+```
+
+`--reindexer` remplace l'index ; sans cette option, les nouveaux articles s'ajoutent à ceux déjà indexés. Le dossier `data-autre/` laisse intacts les textes et le Manifeste fournis. `construire` s'arrête par défaut à la profondeur 2 et à 3 000 articles (`--profondeur`, `--plafond`).
 
 ### Reproduire l'évaluation
 

@@ -1,7 +1,7 @@
 """Stockage local des textes téléchargés, sous forme d'objets `Article`.
 
 Un fichier JSON par article, dans le sous-dossier `articles` du dossier de
-données (`data/`, ignoré par git : le texte des articles n'est jamais versionné).
+données. Par défaut `data/`, dont les textes sont versionnés.
 """
 
 import json

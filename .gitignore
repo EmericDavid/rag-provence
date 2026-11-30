@@ -10,10 +10,10 @@ __pycache__/
 .env.*
 !.env.example
 
-# Textes d'articles, index et caches de modèles : jamais versionnés.
-# Le Manifeste, lui, est versionné : il ne doit pas vivre dans ces dossiers.
-/data/
+# Index et caches de modèles : jamais versionnés. Les textes du Corpus (data/)
+# et le Manifeste le sont : ils ne doivent pas vivre dans ces dossiers.
 /index/
+/data-autre/
 /.cache/
 /demo/
 *.log

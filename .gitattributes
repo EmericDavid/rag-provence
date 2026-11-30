@@ -1,0 +1,2 @@
+# Textes du Corpus : enregistrés tels quels, sans conversion des fins de ligne.
+data/articles/*.json -text

@@ -20,10 +20,10 @@
     N'ouvre pas le navigateur.
 
 .EXAMPLE
-    .\demarrer.ps1
+    .\start.ps1
 
 .EXAMPLE
-    .\demarrer.ps1 -Installer -Port 8080
+    .\start.ps1 -Installer -Port 8080
 #>
 [CmdletBinding()]
 param(
@@ -38,8 +38,6 @@ $DelaiDocker = 180
 $DelaiService = 60
 $DelaiServeur = 300
 
-$UrlOllama = 'http://localhost:11434/api/tags'
-$UrlQdrant = 'http://localhost:6333/collections'
 $UrlPage = "http://127.0.0.1:$Port/"
 
 function Write-Etape([string]$Message) {
@@ -109,12 +107,19 @@ function Start-Demo {
     }
     $ecoute = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners()
     if ($ecoute | Where-Object { $_.Port -eq $Port }) {
-        Stop-Lancement "le port $Port est déjà utilisé. Essayez : .\demarrer.ps1 -Port $($Port + 1)"
+        Stop-Lancement "le port $Port est déjà utilisé. Essayez : .\start.ps1 -Port $($Port + 1)"
     }
 
     Write-Etape 'Environnement Python'
     uv sync
     Assert-Succes 'uv sync'
+
+    # Adresses des services et noms des modèles : ceux des réglages du projet,
+    # variables RAG_ comprises.
+    $reglages = uv run python -c 'import dataclasses, json; from rag_provence.config import load_settings; print(json.dumps(dataclasses.asdict(load_settings())))' | ConvertFrom-Json
+    Assert-Succes 'lecture des réglages'
+    $UrlOllama = $reglages.ollama_url.TrimEnd('/') + '/api/tags'
+    $UrlQdrant = $reglages.qdrant_url.TrimEnd('/') + '/collections'
 
     Write-Etape 'Ollama'
     if (-not (Test-Url $UrlOllama)) {
@@ -141,22 +146,19 @@ function Start-Demo {
 
     if ($Installer) {
         Write-Etape 'Téléchargement des modèles'
-        # Les noms viennent des réglages, variables RAG_ comprises.
-        $modeles = @(uv run python -c 'from rag_provence.config import load_settings; s = load_settings(); print(s.llm_model); print(s.embedding_model); print(s.reranker_model)')
-        Assert-Succes 'lecture des réglages'
-        foreach ($modele in $modeles[0], $modeles[1]) {
+        foreach ($modele in $reglages.llm_model, $reglages.embedding_model) {
             ollama pull $modele
             Assert-Succes "ollama pull $modele"
         }
-        uv run hf download $modeles[2]
-        Assert-Succes "uv run hf download $($modeles[2])"
+        uv run hf download $reglages.reranker_model
+        Assert-Succes "uv run hf download $($reglages.reranker_model)"
     }
 
     Write-Etape 'Vérification'
     uv run python -m rag_provence verifier
     if ($LASTEXITCODE -ne 0) {
         Write-Host ''
-        Write-Host 'Modèle ou reranker manquant : .\demarrer.ps1 -Installer'
+        Write-Host 'Modèle ou reranker manquant : .\start.ps1 -Installer'
         Write-Host 'Collection absente : téléchargez le Corpus puis indexez-le :'
         Write-Host '  $env:RAG_WIKIMEDIA_CONTACT = "votre-contact"'
         Write-Host '  uv run python -m rag_provence.corpus telecharger --manifeste corpus/manifeste.json'

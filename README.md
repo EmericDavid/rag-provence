@@ -83,38 +83,68 @@ Lecture du tableau :
 
 Les comptes sont obtenus avec :
 
-```bash
+```powershell
 uv run python -m rag_provence compter-relecture eval/relecture-fidelite.md
 ```
 
 ## Reproduire
 
-Prérequis : [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com/), Docker Desktop. Les durées ci-dessous ont été mesurées sur une seule machine (processeur Intel Core i7-14700KF, 31,8 Gio de RAM, GPU RTX 4070 SUPER de 12 Go, Windows) et dépendent de la connexion et du matériel. La reproduction complète n'a pas été essayée sur une machine propre.
+Les étapes se suivent dans l'ordre, à partir du clonage. Les commandes sont écrites en PowerShell et se lancent à la racine du dépôt. Seul Windows a été essayé.
 
-```bash
+### Prérequis
+
+À installer avant de commencer : [Git](https://git-scm.com/), [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com/) et [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+### 1. Cloner le dépôt
+
+```powershell
+git clone ADRESSE-DU-DEPOT rag-provence
+cd rag-provence
+```
+
+### 2. Créer l'environnement Python
+
+```powershell
 uv sync
+```
+
+### 3. Télécharger les modèles
+
+Ollama doit être démarré.
+
+```powershell
 ollama pull ministral-3:8b
 ollama pull qwen3-embedding:0.6b
 uv run hf download BAAI/bge-reranker-v2-m3
-docker compose up -d
+```
 
-# Vérifier ce qui manque (modèle non téléchargé, service non démarré)
+### 4. Démarrer Qdrant
+
+Docker Desktop doit être démarré.
+
+```powershell
+docker compose up -d
 uv run python -m rag_provence verifier
 ```
 
-Durées consignées : `uv sync` avec PyTorch CPU, environ 20 s (une mesure) ; téléchargement du reranker (2,29 Go), 57 s. Les durées de téléchargement des deux modèles Ollama n'ont pas été consignées.
+À ce stade, `verifier` signale une seule chose manquante : la collection, créée par l'ingestion.
 
-### Télécharger le Corpus et l'indexer
+### 5. Télécharger le Corpus
 
-Wikimedia exige un contact dans le User-Agent : une adresse e-mail ou une URL, passée par l'environnement de la commande, jamais écrite dans un fichier du dépôt.
+Wikimedia exige un contact dans le User-Agent : une adresse e-mail ou une URL, fournie par la personne qui installe, passée par l'environnement et jamais écrite dans un fichier du dépôt. Remplacer `votre-contact` :
 
-```bash
-export RAG_WIKIMEDIA_CONTACT="votre-contact"
+```powershell
+$env:RAG_WIKIMEDIA_CONTACT = "votre-contact"
 uv run python -m rag_provence.corpus telecharger --manifeste corpus/manifeste.json
-uv run python -m rag_provence indexer --manifeste corpus/manifeste.json
 ```
 
-Le Manifeste est déjà dans le dépôt : sauf pour le refaire (`corpus construire`), il n'y a pas à parcourir les catégories. La construction d'un Manifeste de cette taille demande environ 2 500 requêtes à l'API, soit environ 15 minutes d'après une mesure faite pendant la préparation du projet. La durée du téléchargement des 4 036 textes n'a pas été consignée.
+Le Manifeste est déjà dans le dépôt : sauf pour le refaire (`corpus construire`), il n'y a pas à parcourir les catégories. La construction d'un Manifeste de cette taille demande environ 2 500 requêtes à l'API, soit environ 15 minutes d'après une mesure faite pendant la préparation du projet. La commande de téléchargement est relançable : les textes déjà présents ne sont pas redemandés.
+
+### 6. Indexer le Corpus
+
+```powershell
+uv run python -m rag_provence indexer --manifeste corpus/manifeste.json
+```
 
 `indexer` lit le Manifeste et les textes téléchargés (`data/`), découpe chaque article par sections, embedde les Passages par lots (`RAG_EMBEDDING_BATCH_SIZE`, 32 par défaut) et les écrit dans Qdrant. Sur le Corpus complet : 4 036 articles, 33 892 Passages, **7 min 11 s**, soit environ 13 ms par Passage (une exécution avec `--reindexer`, 2026-11-30).
 
@@ -124,10 +154,15 @@ Sans ce délai, un autre problème est apparu : une première réindexation du 2
 
 La commande est relançable : un article déjà indexé avec la même Révision, le même découpage (`RAG_PASSAGE_MAX_CHARS`, `RAG_PASSAGE_OVERLAP_CHARS`) et le même modèle d'embeddings n'est ni recalculé ni réécrit, et la commande dit « L'index n'a pas changé ». Une ingestion interrompue reprend où elle s'est arrêtée. Changer le modèle d'embeddings (`RAG_EMBEDDING_MODEL`) impose de réindexer avec `--reindexer` : le modèle et la dimension des vecteurs sont enregistrés dans la collection, et `indexer` refuse de les mélanger. Les textes (`data/`) et les index (volume Docker de Qdrant) ne sont pas versionnés.
 
-### Poser une question
+### 7. Poser une question
 
-```bash
+```powershell
 uv run python -m rag_provence demander "Pourquoi les papes se sont-ils installés à Avignon ?"
+```
+
+### 8. Ouvrir la page web
+
+```powershell
 uv run python -m rag_provence servir
 ```
 
@@ -143,9 +178,19 @@ Latence d'une question de bout en bout, mesurée le 2026-11-30 sur la machine d�
 
 Méthode : une seule série, modèles Ollama déjà chargés, durées vues du client. Pour `servir` (route `POST /ask/stream`), les 10 premières questions du Jeu d'évaluation ayant un Article de référence (Q01 à Q10), l'une après l'autre, après une question d'échauffement non comptée ; les refus sont comptés (2 sur 10 avec reranking, 3 sur 10 sans). Pour `demander`, la question Q03 du Jeu d'évaluation 5 fois après une exécution non comptée, du lancement à la sortie, chargement du reranker compris. Avec les anciennes adresses en `localhost`, les mêmes méthodes donnaient, avec reranking, 18,7 s avec `servir` et 26,4 s avec `demander`. Pendant l'évaluation, la recherche et le reranking prennent environ 7,2 s par question (398,4 s pour 55 questions).
 
+### Relancer la démonstration
+
+Une fois l'installation faite, `start.ps1` démarre la démonstration en une commande :
+
+```powershell
+.\start.ps1
+```
+
+Le script synchronise l'environnement Python, démarre Ollama, Docker Desktop et Qdrant s'ils ne tournent pas, lance la vérification, puis le serveur, et ouvre la page dans le navigateur. Ctrl+C arrête le serveur ; Ollama et Qdrant restent démarrés. Il ne télécharge pas le Corpus et ne l'indexe pas (étapes 5 et 6). Options : `-Installer` (télécharge d'abord les modèles et le reranker), `-Port 8080`, `-SansNavigateur`.
+
 ### Reproduire l'évaluation
 
-```bash
+```powershell
 uv run python -m rag_provence evaluer
 uv run python -m rag_provence preparer-relecture --sortie eval/relecture-nouvelle.md
 ```
@@ -154,7 +199,7 @@ uv run python -m rag_provence preparer-relecture --sortie eval/relecture-nouvell
 
 ### Tests
 
-```bash
+```powershell
 uv run pytest
 uv run mypy
 ```

@@ -1,6 +1,6 @@
 {
   "lisez_moi": [
-    "Questions candidates du Jeu d'évaluation. Ce fichier est une liste de propositions : l'auteur garde, corrige ou rejette chaque candidate.",
+    "Questions candidates du Jeu d'évaluation. L'auteur a validé les propositions une à une : ce fichier est le Jeu d'évaluation.",
     "Format : un objet JSON avec les clés 'lisez_moi', 'methode', 'repartition' et 'questions'. Chaque élément de 'questions' contient : id, question, type, reponse_attendue, articles_reference, justification, provenance, date, validee_par_auteur.",
     "type : fait_precis (un fait dans un Passage), plusieurs_passages (réponse répartie sur plusieurs Passages ou Articles), distinction_voisins (deux communes, monuments ou ouvrages voisins à ne pas confondre), sans_reponse (Question sans réponse, absente du Corpus).",
     "articles_reference : liste des Articles de référence (titre, page_id, revision_id du Manifeste, rang_tirage dans le tirage au sort). Vide pour les Questions sans réponse, qui sont exclues de hit@k et de MRR.",

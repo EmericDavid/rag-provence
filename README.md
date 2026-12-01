@@ -8,7 +8,7 @@ La méthode d'évaluation et les résultats mesurés sont détaillés plus bas.
 
 ## Périmètre du Corpus
 
-Le Corpus regroupe les articles de Wikipédia FR rattachés, par les catégories, à la région administrative Provence-Alpes-Côte d'Azur. Ce n'est pas la Provence historique : Nice et les Alpes-Maritimes en font partie. Le Manifeste versionné (`corpus/manifeste.json`) fige la liste : titre, identifiant de page et identifiant de Révision de chaque article. Il compte 4 037 articles (parcours des catégories à la profondeur 2, sans les articles de type Liste). 4 036 textes ont été téléchargés et indexés, car la Révision de « Terre cuite provençale » avait changé entre la construction du Manifeste et le téléchargement. L'index contient 33 892 Passages.
+Le Corpus regroupe les articles de Wikipédia FR rattachés, par les catégories, à la région administrative Provence-Alpes-Côte d'Azur. Ce n'est pas la Provence historique : Nice et les Alpes-Maritimes en font partie. Le Manifeste versionné (`corpus/manifeste.json`) fige la liste : titre, identifiant de page et identifiant de Révision de chaque article. Il compte 4 037 articles (parcours des catégories à la profondeur 2, sans les articles de type Liste, avec un plafond de 5 000 qui n'a pas été atteint). 4 036 textes ont été téléchargés et indexés, car la Révision de « Terre cuite provençale » avait changé entre la construction du Manifeste et le téléchargement. L'index contient 33 892 Passages.
 
 Les textes de ces 4 036 articles sont fournis dans `data/` : l'installation n'a rien à télécharger depuis Wikipédia. Les index ne sont pas versionnés.
 
@@ -104,7 +104,7 @@ L'installation a été essayée le 2026-11-30 sur un clone neuf, sur la machine 
 | [Ollama](https://ollama.com/) | 0.40.13 | 3,32 Go |
 | [Docker Desktop](https://www.docker.com/products/docker-desktop/) | 4.41.2 (moteur 28.1.1, Compose 2.35.1) | 3,30 Go, disque virtuel non compté |
 
-Python 3.12 ou plus récent : seul Python 3.12.10, déjà installé, a été essayé (sans Python installé, uv en télécharge un : cas non essayé). Les étapes ont été essayées avec PowerShell 7.7.0, et `start.ps1` aussi avec Windows PowerShell 5.1.
+Python 3.12, demandé par le fichier `.python-version` : uv emploie un Python 3.12 déjà installé (essayé avec la 3.12.10) ou en télécharge un (cas non essayé). Les étapes ont été essayées avec PowerShell 7.7.0, et `start.ps1` aussi avec Windows PowerShell 5.1.
 
 Matériel utilisé : processeur Intel Core i7-14700KF, 31,8 Gio de RAM, GPU NVIDIA RTX 4070 SUPER avec 12 Go de mémoire vidéo (pilote 621.14), Windows 11 (build 26200). Aucun autre matériel n'a été essayé : la configuration minimale n'est pas connue.
 
@@ -123,7 +123,7 @@ Place occupée par le projet, relevée après l'essai du 2026-11-30 :
 ### 1. Cloner le dépôt
 
 ```powershell
-git clone ADRESSE-DU-DEPOT rag-provence
+git clone https://github.com/EmericDavid/rag-provence.git
 cd rag-provence
 ```
 
@@ -162,7 +162,9 @@ Les textes sont déjà dans `data/` : aucun téléchargement depuis Wikipédia n
 uv run python -m rag_provence indexer --manifeste corpus/manifeste.json
 ```
 
-Un avertissement signale l'article du Manifeste sans texte fourni (« Terre cuite provençale ») : c'est attendu. Au chargement du reranker, un autre avertissement porte sur les requêtes non authentifiées vers Hugging Face : les commandes aboutissent malgré lui.
+Un avertissement signale l'article du Manifeste sans texte fourni (« Terre cuite provençale ») : c'est attendu.
+
+Une fois téléchargé (étape 3), le reranker se charge sans contacter Hugging Face. S'il manque un fichier (configuration, poids ou tokenizer), `verifier` le signale et le chargement le demande à Hugging Face ; si le tokenizer reste introuvable, le chargement s'arrête avec la commande à lancer.
 
 `indexer` lit le Manifeste et les textes (`data/`), découpe chaque article par sections, embedde les Passages par lots (`RAG_EMBEDDING_BATCH_SIZE`, 32 par défaut) et les écrit dans Qdrant. Sur le Corpus complet : 4 036 articles, 33 892 Passages, **7 min 01 s** sur un clone neuf (2026-11-30) et 7 min 11 s lors d'une réindexation le même jour, soit 12 à 13 ms par Passage.
 
@@ -290,7 +292,7 @@ Le reranker tourne dans le processus Python, sur le processeur par défaut (`RAG
 - **Refus non calibré.** Aucun seuil de pertinence n'est appliqué (`min_relevance_score` vaut `None`) : le refus dépend du seul comportement du modèle. Sur les 5 Questions sans réponse de la mesure de base, les 5 ont reçu le refus attendu, et la relecture a relevé 4 refus parmi les 20 questions avec réponse : ces échantillons sont trop petits pour en tirer une règle.
 - **Questions Q15 et Q48.** Pour ces deux questions, la réponse attendue du jeu suit le texte de l'article de Wikipédia alors que l'auteur a des doutes sur l'exactitude de ce texte (une date pour Q15, l'identité d'un artiste pour Q48). Le jeu mesure la fidélité au Corpus, pas la vérité historique.
 - **Périmètre par catégories.** Le Corpus dépend de la hiérarchie des catégories de Wikipédia : des articles pertinents peuvent manquer et des articles hors sujet peuvent s'y glisser. Le périmètre est celui de la région administrative, pas de la Provence historique.
-- **Connexions refusées à l'ingestion.** Sous Windows, une ingestion complète peut échouer par intermittence, un port TCP étant réutilisé trop tôt (voir « Télécharger le Corpus et l'indexer »). La reprise automatique n'a pas été déclenchée en conditions réelles et ne couvre ni les écritures dans Qdrant ni la connexion à Ollama ; si l'ingestion s'arrête, relancer `indexer` reprend là où elle en était (sans `--reindexer`, qui recommencerait tout).
+- **Connexions refusées à l'ingestion.** Sous Windows, une ingestion complète peut échouer par intermittence, un port TCP étant réutilisé trop tôt (voir l'étape 5). La reprise automatique n'a pas été déclenchée en conditions réelles et ne couvre ni les écritures dans Qdrant ni la connexion à Ollama ; si l'ingestion s'arrête, relancer `indexer` reprend là où elle en était (sans `--reindexer`, qui recommencerait tout).
 - **Mesure limitée.** 55 questions, une seule machine ; les variantes d'embeddings et de reranker n'ont pas été mesurées ; hit@k est mesuré au niveau de l'article et non de la justesse de la réponse générée, qui relève de la relecture de fidélité.
 
 ## Licences et attribution

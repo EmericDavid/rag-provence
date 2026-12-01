@@ -16,6 +16,7 @@ import pytest
 from articles_fixtures import ALL_ARTICLES
 from doubles import LexicalEmbedder, ScriptedGenerator
 from fastapi.testclient import TestClient
+from reranker_doubles import put_reranker_in_cache
 
 from rag_provence.api import create_app
 from rag_provence.cli import main
@@ -229,13 +230,6 @@ RERANKER = "BAAI/bge-reranker-v2-m3"
 WITH_RERANKER = replace(SETTINGS, reranking_enabled=True)
 
 
-def put_reranker_in_cache(cache: Path, model: str = RERANKER) -> None:
-    snapshot = cache / f"models--{model.replace('/', '--')}" / "snapshots" / "abc123"
-    snapshot.mkdir(parents=True)
-    (snapshot / "config.json").write_text("{}")
-    (snapshot / "model.safetensors").write_bytes(b"poids de test")
-
-
 @pytest.fixture
 def hf_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Cache Hugging Face vide, propre au test."""
@@ -256,7 +250,7 @@ def reranker_status(settings: Settings) -> dict[str, Any]:
 def test_un_reranker_present_dans_le_cache_est_signale_avec_son_peripherique(
     hf_cache: Path,
 ) -> None:
-    put_reranker_in_cache(hf_cache)
+    put_reranker_in_cache(hf_cache, RERANKER)
 
     status = reranker_status(WITH_RERANKER)
 
@@ -266,7 +260,7 @@ def test_un_reranker_present_dans_le_cache_est_signale_avec_son_peripherique(
 
 
 def test_le_peripherique_configure_est_affiche(hf_cache: Path) -> None:
-    put_reranker_in_cache(hf_cache)
+    put_reranker_in_cache(hf_cache, RERANKER)
 
     status = reranker_status(replace(WITH_RERANKER, reranker_device="cuda"))
 
@@ -287,6 +281,14 @@ def test_un_telechargement_incomplet_n_est_pas_un_reranker_present(
     snapshot = hf_cache / "models--BAAI--bge-reranker-v2-m3" / "snapshots" / "abc123"
     snapshot.mkdir(parents=True)
     (snapshot / "config.json").write_text("{}")
+
+    assert reranker_status(WITH_RERANKER)["ok"] is False
+
+
+def test_un_cache_sans_tokenizer_n_est_pas_un_reranker_present(
+    hf_cache: Path,
+) -> None:
+    put_reranker_in_cache(hf_cache, RERANKER, without="tokenizer.json")
 
     assert reranker_status(WITH_RERANKER)["ok"] is False
 

@@ -19,9 +19,17 @@ from rag_provence.ports import RankedPassage, Reranker
 # de 1 500 caractères tiennent en deux lots.
 DEFAULT_BATCH_SIZE = 16
 
-# Fichiers de poids reconnus dans le cache Hugging Face. Un téléchargement
-# interrompu ne laisse pas de fichier de poids dans le dossier des instantanés.
+# Fichiers reconnus dans le cache Hugging Face, un seul de chaque liste suffit. Un
+# téléchargement interrompu ne laisse pas le fichier inachevé dans les instantanés.
 _WEIGHT_FILES = ("model.safetensors", "pytorch_model.bin")
+_TOKENIZER_FILES = (
+    "tokenizer.json",
+    "sentencepiece.bpe.model",
+    "spiece.model",
+    "tokenizer.model",
+    "vocab.txt",
+    "vocab.json",
+)
 
 
 class CrossEncoderReranker:
@@ -47,7 +55,19 @@ class CrossEncoderReranker:
                 "PyTorch n'a pas de CUDA : utilisez RAG_RERANKER_DEVICE=cpu."
             )
         self._batch_size = batch_size
-        self._model: Any = CrossEncoder(model_name, device=device)
+        # Sans `local_files_only`, la bibliothèque contacte Hugging Face à chaque
+        # chargement, même quand le modèle est en cache. Avec, elle charge sans erreur
+        # un cache privé de tokenizer : l'option est réservée à un cache complet.
+        self._model: Any = CrossEncoder(
+            model_name, device=device, local_files_only=is_model_cached(model_name)
+        )
+        # Sans réseau, un cache privé de tokenizer se charge aussi : on s'arrête ici.
+        snapshot = _main_snapshot(model_name)
+        if snapshot is not None and not _has_one_of(snapshot, _TOKENIZER_FILES):
+            raise DependencyError(
+                f"Le cache Hugging Face de {model_name} n'a pas de tokenizer, le "
+                f"classement serait faux : lancez `uv run hf download {model_name}`."
+            )
 
     def rerank(
         self, question: str, passages: Sequence[Passage]
@@ -69,8 +89,8 @@ class CrossEncoderReranker:
 def create_reranker(settings: Settings) -> Reranker:
     """Construit le reranker choisi par les réglages (`reranker_model`, `reranker_device`).
 
-    Point d'extension : une autre famille de modèles (Qwen3-Reranker)
-    s'ajoute ici par une branche sur le nom du modèle, sans toucher au pipeline.
+    Seuls les cross-encodeurs sont pris en charge. Une autre famille de modèles
+    s'ajouterait ici par une branche sur le nom du modèle, sans toucher au pipeline.
     """
     return CrossEncoderReranker(settings.reranker_model, settings.reranker_device)
 
@@ -87,15 +107,28 @@ def hugging_face_cache_dir() -> Path:
 
 
 def is_model_cached(model_name: str) -> bool:
-    """Vrai si les poids du modèle sont déjà dans le cache Hugging Face.
+    """Vrai si le cache Hugging Face a tout ce que le chargement exige.
 
-    Ne charge ni PyTorch ni sentence-transformers, et ne touche pas au réseau.
+    Configuration, poids et tokenizer sont cherchés dans la révision que désigne
+    `refs/main`, celle qu'un chargement sans réseau utilise. Ne charge ni PyTorch
+    ni sentence-transformers, et ne touche pas au réseau.
     """
-    snapshots = hugging_face_cache_dir() / f"models--{model_name.replace('/', '--')}" / "snapshots"
-    if not snapshots.is_dir():
-        return False
-    return any(
-        (snapshot / weights).exists()
-        for snapshot in snapshots.iterdir()
-        for weights in _WEIGHT_FILES
+    snapshot = _main_snapshot(model_name)
+    return snapshot is not None and all(
+        _has_one_of(snapshot, names)
+        for names in (("config.json",), _WEIGHT_FILES, _TOKENIZER_FILES)
     )
+
+
+def _main_snapshot(model_name: str) -> Path | None:
+    """Dossier de la révision `refs/main` du modèle dans le cache, ou None."""
+    model_dir = hugging_face_cache_dir() / f"models--{model_name.replace('/', '--')}"
+    try:
+        revision = (model_dir / "refs" / "main").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return model_dir / "snapshots" / revision
+
+
+def _has_one_of(folder: Path, names: tuple[str, ...]) -> bool:
+    return any((folder / name).exists() for name in names)

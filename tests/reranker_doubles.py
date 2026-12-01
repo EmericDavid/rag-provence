@@ -1,9 +1,22 @@
-"""Doublure déterministe du reranker (seam 1)."""
+"""Doublure déterministe du reranker (seam 1) et faux cache Hugging Face."""
 
 from collections.abc import Sequence
+from pathlib import Path
 
 from rag_provence.passages import Passage
 from rag_provence.ports import RankedPassage
+
+
+def put_reranker_in_cache(cache: Path, model: str, without: str = "") -> None:
+    """Écrit dans `cache` un modèle disposé comme par Hugging Face, `without` en moins."""
+    model_dir = cache / f"models--{model.replace('/', '--')}"
+    snapshot = model_dir / "snapshots" / "abc123"
+    snapshot.mkdir(parents=True, exist_ok=True)
+    (model_dir / "refs").mkdir(exist_ok=True)
+    (model_dir / "refs" / "main").write_text("abc123")
+    for name in ("config.json", "model.safetensors", "tokenizer.json"):
+        if name != without:
+            (snapshot / name).write_text("{}")
 
 
 class ReversingReranker:
